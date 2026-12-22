@@ -1,0 +1,64 @@
+name: Deploy to IONOS Hosting Plus
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - ".github/workflows/deploy-ionos.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ionos-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Sync public/ to IONOS /public via SFTP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required IONOS SFTP secrets
+        env:
+          IONOS_SFTP_HOST: ${{ secrets.IONOS_SFTP_HOST }}
+          IONOS_SFTP_USER: ${{ secrets.IONOS_SFTP_USER }}
+          IONOS_SFTP_PASSWORD: ${{ secrets.IONOS_SFTP_PASSWORD }}
+        run: |
+          missing=0
+          for key in IONOS_SFTP_HOST IONOS_SFTP_USER IONOS_SFTP_PASSWORD; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Missing repository secret: $key"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add IONOS_SFTP_HOST, IONOS_SFTP_USER, and IONOS_SFTP_PASSWORD under GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Install lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp openssh-client
+
+      - name: Mirror public/ to IONOS SFTP /public
+        env:
+          SFTP_HOST: ${{ secrets.IONOS_SFTP_HOST }}
+          SFTP_USER: ${{ secrets.IONOS_SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.IONOS_SFTP_PASSWORD }}
+          SFTP_PORT: ${{ secrets.IONOS_SFTP_PORT }}
+          REMOTE_DIR: ${{ vars.IONOS_REMOTE_DIR }}
+        run: |
+          PORT="${SFTP_PORT:-22}"
+          TARGET="${REMOTE_DIR:-/public}"
+          lftp -u "$SFTP_USER" --env-password -p "$PORT" "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            set net:max-retries 3;
+            set net:timeout 20;
+            mirror --reverse --verbose --delete --exclude '^data/submissions/' --exclude '^data/opengate\.db-(wal|shm)$' public/ '$TARGET';
+            quit
+          "

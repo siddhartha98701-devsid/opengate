@@ -37,14 +37,21 @@ The server listens on `http://0.0.0.0:8080` (configurable via `PORT` and `HOST` 
 
 ## Hosting
 
-### Option 1: IONOS Hosting Plus (Shared Web Hosting / Webspace Explorer)
-Everything inside `public/` is self-contained for Apache + PHP 7.4/8.x + PDO SQLite (`mod_rewrite` enabled):
+### Option 1: IONOS Hosting Plus (GitHub Actions SFTP Auto-Deploy or Manual Upload)
+Everything inside `public/` is self-contained for Apache + PHP 7.4/8.x (`PDO SQLite` -> `SQLite3` -> zero-driver JSON fallback, `mod_rewrite` enabled):
 
-1. Open **IONOS Hosting Plus -> Webspace Explorer** (or connect via SFTP/SSH) and open the `/public` folder (or point your domain's webroot to `/public`).
-2. Upload the entire contents of the local `public/` folder (`index.html`, `destinations.html`, `services.html`, `success.html`, `contact.html`, `book.html`, `.htaccess`, `api.php`, `css/`, `js/`, `assets/`, `data/`).
-   - Ensure hidden files (`.htaccess` and `data/.htaccess`) are uploaded.
-   - `public/data/opengate.db` is pre-seeded with 11 destinations, 402 programs, and 13 case dossiers; `data/.htaccess` blocks direct HTTP downloads of the database.
-3. Verify `/api/health` returns `{"status":"ok","service":"opengate.edu","runtime":"php"}` and check that your IONOS domain + SSL certificate point to the `/public` folder.
+**Auto-deploy from GitHub `main` (recommended):**
+1. Keep your IONOS domain set to **Connected to Web Space -> `/public`**.
+2. In IONOS Hosting Plus, open **Hosting -> FTP & SSH -> SFTP** (or SSH account) to copy your server hostname, username, and password.
+3. In your GitHub repo **Settings -> Secrets and variables -> Actions**, add 3 Repository Secrets:
+   - `IONOS_SFTP_HOST` (e.g., `homeXXXXXXXXX.1and1-data.host` or `accessXXXXXXXXX.webspace-data.io`)
+   - `IONOS_SFTP_USER` (your IONOS SFTP username)
+   - `IONOS_SFTP_PASSWORD` (your IONOS SFTP password)
+4. Trigger **Actions -> Deploy to IONOS Hosting Plus -> Run workflow** (or push any change under `public/`). Live user submissions inside `/public/data/submissions/` are excluded from overwrite/deletion.
+
+**Manual SFTP / Webspace Explorer upload:**
+1. Upload the entire contents of local `public/` into IONOS `/public/` (including hidden files `.htaccess` and `data/.htaccess`).
+2. Verify `/api/health` returns `{"status":"ok","service":"opengate.edu","runtime":"php"}` and check that your IONOS domain + SSL certificate point to `/public`.
 
 ### Option 2: Python 3 Container / PaaS
 Ready to deploy via `Dockerfile`, `Procfile` (Railway/Heroku), or `render.yaml` (Render). Set `OPENGATE_DB_PATH` to a persistent disk path if deploying on ephemeral containers.
