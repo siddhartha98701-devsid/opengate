@@ -6,6 +6,10 @@ AddDefaultCharset UTF-8
     RewriteEngine On
     RewriteBase /
 
+    # Uncomment these two lines AFTER https://opengateoverseas.it loads without SSL errors:
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
+
     # Block direct HTTP access to data directory and database/script files
     RewriteRule ^data(/.*)?$ - [F,L]
     RewriteRule \.(db|db-wal|db-shm|sqlite|sqlite3|py|pyc|sql)$ - [F,L]

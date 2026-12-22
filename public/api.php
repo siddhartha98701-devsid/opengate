@@ -59,74 +59,77 @@ function get_db(): PDO {
     ]);
     $pdo->exec('PRAGMA busy_timeout = 5000;');
 
-    // Ensure submission tables exist if deploying against a fresh SQLite file
-    $pdo->exec('
-        CREATE TABLE IF NOT EXISTS assessments (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            reference_code TEXT UNIQUE NOT NULL,
-            source_form TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL,
-            gpa_raw TEXT NOT NULL,
-            english_score TEXT NOT NULL,
-            study_level TEXT NOT NULL,
-            target_country TEXT NOT NULL,
-            test_status TEXT NOT NULL,
-            eligibility_score INTEGER NOT NULL,
-            result_json TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS consultations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            confirmation_code TEXT UNIQUE NOT NULL,
-            countries TEXT NOT NULL,
-            intake TEXT NOT NULL,
-            counseling_mode TEXT NOT NULL,
-            education_level TEXT NOT NULL,
-            target_degree TEXT NOT NULL,
-            gpa_raw TEXT NOT NULL,
-            test_statuses TEXT NOT NULL,
-            preferred_date TEXT NOT NULL,
-            preferred_time TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL,
-            country_dial TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            city TEXT NOT NULL,
-            counselor_name TEXT NOT NULL,
-            notes TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS applications (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            application_ref TEXT UNIQUE NOT NULL,
-            program_ids TEXT NOT NULL,
-            program_names TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            gpa_raw TEXT NOT NULL,
-            intake TEXT NOT NULL,
-            statement_note TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS contact_inquiries (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            ticket_ref TEXT UNIQUE NOT NULL,
-            hub_city TEXT NOT NULL,
-            category TEXT NOT NULL,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            message TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT UNIQUE NOT NULL,
-            subscribed_at TEXT NOT NULL
-        );
-    ');
+    // Ensure submission tables exist only if missing (avoids write lock on read-only paths)
+    $tblCheck = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='assessments'")->fetchColumn();
+    if (!$tblCheck) {
+        $pdo->exec('
+            CREATE TABLE IF NOT EXISTS assessments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reference_code TEXT UNIQUE NOT NULL,
+                source_form TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                gpa_raw TEXT NOT NULL,
+                english_score TEXT NOT NULL,
+                study_level TEXT NOT NULL,
+                target_country TEXT NOT NULL,
+                test_status TEXT NOT NULL,
+                eligibility_score INTEGER NOT NULL,
+                result_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS consultations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                confirmation_code TEXT UNIQUE NOT NULL,
+                countries TEXT NOT NULL,
+                intake TEXT NOT NULL,
+                counseling_mode TEXT NOT NULL,
+                education_level TEXT NOT NULL,
+                target_degree TEXT NOT NULL,
+                gpa_raw TEXT NOT NULL,
+                test_statuses TEXT NOT NULL,
+                preferred_date TEXT NOT NULL,
+                preferred_time TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                country_dial TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                city TEXT NOT NULL,
+                counselor_name TEXT NOT NULL,
+                notes TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS applications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                application_ref TEXT UNIQUE NOT NULL,
+                program_ids TEXT NOT NULL,
+                program_names TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                gpa_raw TEXT NOT NULL,
+                intake TEXT NOT NULL,
+                statement_note TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS contact_inquiries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_ref TEXT UNIQUE NOT NULL,
+                hub_city TEXT NOT NULL,
+                category TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT UNIQUE NOT NULL,
+                subscribed_at TEXT NOT NULL
+            );
+        ');
+    }
 
     return $pdo;
 }
@@ -688,12 +691,32 @@ try {
     }
     $path = '/' . trim((string)$rawRoute, '/');
 
+    if ($method === 'GET' && $path === '/health') {
+        $dbFile = __DIR__ . '/data/opengate.db';
+        $dbOk = false;
+        $dbError = null;
+        try {
+            $testPdo = get_db();
+            $dbOk = (int)$testPdo->query('SELECT COUNT(*) FROM programs')->fetchColumn() > 0;
+        } catch (Throwable $e) {
+            $dbError = $e->getMessage();
+        }
+        send_json(200, [
+            'status' => $dbOk ? 'ok' : 'degraded',
+            'service' => 'opengate.edu',
+            'runtime' => 'php',
+            'php' => PHP_VERSION,
+            'pdo_sqlite' => extension_loaded('pdo_sqlite'),
+            'db_exists' => is_file($dbFile),
+            'db_writable' => is_writable($dbFile),
+            'db_ok' => $dbOk,
+            'db_error' => $dbError,
+        ]);
+    }
+
     $pdo = get_db();
 
     if ($method === 'GET') {
-        if ($path === '/health') {
-            send_json(200, ['status' => 'ok', 'service' => 'opengate.edu', 'runtime' => 'php']);
-        }
 
         if ($path === '/stats') {
             $checklists = load_visa_checklists();
