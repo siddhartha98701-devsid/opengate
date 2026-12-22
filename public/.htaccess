@@ -1,0 +1,36 @@
+# OPENGATE.EDU — Apache Configuration for IONOS Hosting Plus
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Block direct HTTP access to data directory and database/script files
+    RewriteRule ^data(/.*)?$ - [F,L]
+    RewriteRule \.(db|db-wal|db-shm|sqlite|sqlite3|py|pyc|sql)$ - [F,L]
+
+    # Route all /api/* requests to the PHP REST/PDF/ICS router
+    RewriteRule ^api/?$ api.php?route=/ [QSA,L]
+    RewriteRule ^api/(.*)$ api.php?route=$1 [QSA,L]
+
+    # Clean extensionless page routes matching OpenGate SPA/MPA links
+    RewriteRule ^home/?$ index.html [L]
+    RewriteRule ^(destinations|destinations-programs)/?$ destinations.html [L]
+    RewriteRule ^(services|services-visa)/?$ services.html [L]
+    RewriteRule ^(success|student-success)/?$ success.html [L]
+    RewriteRule ^contact/?$ contact.html [L]
+    RewriteRule ^(book|book-consultation)/?$ book.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(jpg|jpeg|png|gif|svg|webp|ico|woff2)$">
+        Header set Cache-Control "public, max-age=86400"
+    </FilesMatch>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "public, max-age=3600"
+    </FilesMatch>
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

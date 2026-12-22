@@ -1,0 +1,578 @@
+{
+  "it": {
+    "country": "Italy (National Type D / Universitaly & DSU)",
+    "code": "IT-NATD-2025",
+    "processing_window": "3–6 Weeks (VFS / Embassy Type D Filing)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Admission & Pre-Enroll",
+        "summary": "University offer & mandatory Universitaly portal filing.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Offer Validation & Universitaly Pre-Enrollment",
+        "detail_desc": "OpenGate validates your Italian university admission letter (PoliMi, UniBo, Sapienza, PoliTo, etc.) and submits your mandatory pre-enrollment summary on the official Universitaly MUR portal.",
+        "docs": [
+          "Official Italian University Admission / Pre-Acceptance Letter",
+          "Submitted Universitaly Pre-Enrollment Summary PDF (forwarded to embassy)",
+          "English proficiency proof (IELTS / TOEFL / MOI where accepted)"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "DOV / CIMEA",
+        "summary": "Apostille, legal translation & CIMEA / Declaration of Value.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: CIMEA Statement of Comparability or DOV",
+        "detail_desc": "End-to-end coordination of Ministry apostille, sworn Italian translations, and expedited CIMEA digital comparability certificates (or embassy Dichiarazione di Valore).",
+        "docs": [
+          "Degree certificate & full transcripts with Hague Apostille",
+          "Sworn Italian translations by embassy-empanelled translator",
+          "CIMEA Statement of Comparability & Verification (or DOV)"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "DSU & Funds",
+        "summary": "DSU scholarship ISEE dossier & financial solvency proof.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: DSU Regional Scholarship & Financial Proof",
+        "detail_desc": "Preparing ISEE Parificato family income documents for regional scholarships (DSU Lombardy, ER.GO, LazioDiSCo, EDISU) alongside €10,179.85/yr liquid fund proof (return flight extra) and accommodation booking.",
+        "docs": [
+          "Apostilled & translated family income & property certificates (ISEE Parificato)",
+          "Bank statement (3–6 mo history) showing €10,179.85+ annual maintenance",
+          "DSU / Regional scholarship award letter (note: consulates often still require €10,180 if finalized post-visa)"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "VFS & Embassy",
+        "summary": "Type D study visa form, insurance & biometrics.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: Type D Visa Lodgement, Insurance & Housing",
+        "detail_desc": "Assembling the complete Italian Consulate / VFS Type D checklist, including Schengen travel-medical policy (€30,000+ cover), confirmed housing contract, and flight reservation.",
+        "docs": [
+          "Completed National Type D Visa Form + 35x45mm biometric photos",
+          "Confirmed student accommodation booking (minimum 1 month / lease)",
+          "Schengen-compliant health insurance (€30,000 minimum coverage)"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Visa & Permesso",
+        "summary": "Entry visa stamp & 8-day Permesso di Soggiorno kit.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Entry Visa & Post-Arrival Permesso di Soggiorno",
+        "detail_desc": "Final passport stamp clearance and post-arrival settlement pack: Codice Fiscale tax code, Poste Italiane yellow kit filing within 8 working days, and Italian bank setup.",
+        "docs": [
+          "Italian Type D Study Visa vignette stamped in passport",
+          "Codice Fiscale issuance & university final enrollment confirmation",
+          "Poste Italiane Permesso di Soggiorno kit submitted within 8 days"
+        ]
+      }
+    ]
+  },
+  "at": {
+    "country": "Austria (Residence Permit – Student / Type D)",
+    "code": "AT-STUD-2025",
+    "processing_window": "4–8 Weeks (MA 35 / Austrian Mission)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Admission",
+        "summary": "Official Austrian university admission letter (Zulassungsbescheid).",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: University Admission & Legalization",
+        "detail_desc": "Validating your admission from TU Wien, University of Vienna, WU Vienna, or applied universities and preparing Hague apostille or full diplomatic legalization for transcripts.",
+        "docs": [
+          "Official Admission Letter (Zulassungsbescheid)",
+          "Legalized / apostilled degree certificate and transcripts",
+          "Proof of English (IELTS/TOEFL) or German proficiency"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "Accommodation",
+        "summary": "Confirmed student housing lease or OeAD residence contract.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: Housing Contract (Rechtsanspruch auf Unterkunft)",
+        "detail_desc": "Securing an accepted Austrian student dormitory or rental agreement covering your initial semester — required before submitting your residence permit file.",
+        "docs": [
+          "Signed OeAD or student residence contract / lease agreement",
+          "Rent breakdown showing monthly housing expenses",
+          "Valid passport (12+ months remaining validity)"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "Funds & Cover",
+        "summary": "Proof of funds (€722.58/mo <24, €1,308.39/mo 24+) & health cover.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: Financial Means & Health Insurance",
+        "detail_desc": "Verifying 12 months accessible funds (€722.58/mo under 24 ≈ €8,671/yr; €1,308.39/mo age 24+ ≈ €15,701/yr; plus rent above €386.43/mo) and Austrian-compliant health insurance (ÖGK ~€79/mo or private).",
+        "docs": [
+          "Bank statement meeting 12-month threshold (plus excess rent above €386.43/mo)",
+          "Comprehensive travel + Austrian student health insurance confirmation",
+          "Source of funds documentation / parent sponsorship affidavit if applicable"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "Embassy Filing",
+        "summary": "In-person Residence Permit – Student submission & biometrics.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: Austrian Embassy / Consulate Filing",
+        "detail_desc": "Submitting your Residence Permit – Student application (forwarded to MA 35 in Vienna or local authority) along with police clearance certificate.",
+        "docs": [
+          "Completed Residence Permit – Student application form + 35x45mm photo",
+          "Apostilled Police Clearance Certificate (issued within 3 months)",
+          "Birth certificate (apostilled & translated into German)"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Visa D & Card",
+        "summary": "Type D entry visa & collection of your Austrian residence card.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Entry Visa D, Meldezettel & Permit Card",
+        "detail_desc": "Once approved, collect your 4-month Type D entry visa, register your address (Meldezettel) within 3 days of arrival, and pick up your Residence Permit card.",
+        "docs": [
+          "Type D entry visa stamped in passport",
+          "Meldezettel residence registration within 3 days of arrival",
+          "Final university enrollment (€752.92/sem incl. ÖH) & student union card"
+        ]
+      }
+    ]
+  },
+  "eu": {
+    "country": "Other Europe (France / Netherlands Schengen Study)",
+    "code": "EU-SCH-2025",
+    "processing_window": "2–5 Weeks (Campus France / IND MVV)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "EU Admit",
+        "summary": "University acceptance & Campus France / Studielink confirmation.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Institutional Offer & National Portal",
+        "detail_desc": "Clearing admission registration via Studielink (Netherlands) or Campus France Études en France (France) with ECTS prerequisite mapping.",
+        "docs": [
+          "Official Admission Letter from accredited European university",
+          "Campus France NOC / Studielink finalized enrollment confirmation",
+          "Academic transcripts, degree certificate & English/local language score"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "Tuition & Aid",
+        "summary": "Deposit settlement & Eiffel / Orange Tulip / merit check.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: Scholarship Check & Housing Confirmation",
+        "detail_desc": "Coordinating scholarship nominations (Eiffel, Justus & Louise, Erasmus Mundus) and locking university-approved student accommodation.",
+        "docs": [
+          "Tuition fee invoice / deposit confirmation (or scholarship waiver)",
+          "Student residence attestation or 3-month housing lease",
+          "European CV (Europass format) & tailored statement of purpose"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "Financial Proof",
+        "summary": "Living cost proof (FR €877.50/mo • NL €1,130.77/mo).",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: Financial Solvency & Maintenance Verification",
+        "detail_desc": "Validating liquid reserves (Netherlands IND norm: €1,130.77/mo = €13,569.24/yr; France from Aug 2026: €877.50/mo = €10,530/yr) prior to embassy filing.",
+        "docs": [
+          "Bank solvency letter / IND university living-cost transfer receipt",
+          "Sponsor financial undertaking + 3–6 months bank statements",
+          "Scholarship award letter (if offsetting monthly living requirement)"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "VFS / IND Filing",
+        "summary": "Long-stay VLS-TS / MVV biometrics & travel insurance.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: Biometrics, Health Cover & Visa Appointment",
+        "detail_desc": "Preparing Schengen long-stay visa dossier (France VLS-TS / Netherlands MVV) and booking VFS Global or embassy biometric slots.",
+        "docs": [
+          "Signed long-stay national visa application & passport (12+ mo validity)",
+          "Medical / Schengen repatriation insurance certificate",
+          "VFS / Embassy appointment confirmation & fee receipt"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Residence Card",
+        "summary": "Entry stamp, city hall registration & CAF / DigiD.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Post-Arrival Validation & Work Rights",
+        "detail_desc": "Activating your French VLS-TS online (ANEF) and CAF rent subsidy, or Dutch BSN registration, DigiD, and 1-year Orientation Year roadmap.",
+        "docs": [
+          "Long-stay visa vignette + entry stamp",
+          "Municipality registration (BSN / Mairie / OFII validation)",
+          "European student bank account & part-time work permit confirmation"
+        ]
+      }
+    ]
+  },
+  "us": {
+    "country": "United States (F-1 Student Visa)",
+    "code": "US-F1-2025",
+    "processing_window": "3–7 Business Days post-interview",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Offer Letter",
+        "summary": "Unconditional university admit letter validation.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Unconditional Offer Verification",
+        "detail_desc": "OpenGate inspects institutional SEVP certification, prerequisite conditionals, and English waiver criteria (IELTS/TOEFL/DET exemptions).",
+        "docs": [
+          "Official Unconditional Admission Letter (SEVP-certified institution)",
+          "Academic transcripts & provisional/final degree certificates",
+          "Standardized score reports (TOEFL/IELTS/GRE/GMAT where applicable)"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "I-20 / SEVIS",
+        "summary": "Official institutional sponsorship certificate generation.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: Form I-20 & I-901 SEVIS Fee Protocol",
+        "detail_desc": "Direct liaison with university ISSS to verify program dates, funding breakdown, and pay the mandatory $350 I-901 SEVIS fee.",
+        "docs": [
+          "Signed Form I-20 (pages 1–3) matching passport spelling exactly",
+          "I-901 SEVIS Fee Payment Receipt ($350 USD)",
+          "DS-160 Confirmation Page with matching SEVIS ID & barcode"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "Proof of Funds",
+        "summary": "Liquid assets audit, loan sanction, or assistantship letter.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: Financial Solvency & Sponsor Audit",
+        "detail_desc": "OpenGate validates liquid bank balance certificates, education loan sanction letters, RA/TA assistantship contracts, and 3-year sponsor ITRs.",
+        "docs": [
+          "Liquid bank balance certificates covering Year 1 I-20 total cost",
+          "Official Education Loan Sanction Letter (if financed)",
+          "Sponsor Affidavit of Support + last 3 years tax returns / CA valuation"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "Biometrics & OFC",
+        "summary": "VAC fingerprint slot booking & DS-160 dossier indexing.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: OFC Biometrics & Consular Slot Staging",
+        "detail_desc": "Appointment scheduling optimization across embassy posts, photograph specification check (2x2 in white background), and tabbed folder indexing.",
+        "docs": [
+          "Valid Passport (6+ months validity beyond intended stay)",
+          "CGI / USTravelDocs Appointment Confirmation Letter",
+          "2x2 inch matte consular photograph (taken within 6 months)"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Visa Approval",
+        "summary": "Final consular interview stamping and passport return.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Consular Mock Drills & F-1 Interview",
+        "detail_desc": "Ex-consular officer 90-second pressure simulation covering academic intent, sponsor income, and Section 214(b) home-ties defense.",
+        "docs": [
+          "5-stage mock interview debrief scorecard (OpenGate cleared)",
+          "Resume/CV & Research Abstract (essential for STEM / TAL clearances)",
+          "Passport pickup / courier tracking activation"
+        ]
+      }
+    ]
+  },
+  "uk": {
+    "country": "United Kingdom (Student Route / Tier-4)",
+    "code": "UK-SR-2025",
+    "processing_window": "~15 Working Days (5-Day Priority available)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Offer Letter",
+        "summary": "Unconditional offer & ATAS clearance (if STEM).",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Unconditional Offer & ATAS Verification",
+        "detail_desc": "Confirming all academic conditions are met and filing FCDO ATAS clearance early for sensitive engineering/computing CAH3 codes.",
+        "docs": [
+          "Unconditional Offer Letter from UKVI Student Sponsor university",
+          "ATAS Certificate (required for specified MSc/PhD STEM codes)",
+          "IELTS UKVI / Academic or Medium of Instruction waiver record"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "CAS Issuance",
+        "summary": "Confirmation of Acceptance for Studies (CAS) shield.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: CAS Draft Audit & Tuition Deposit",
+        "detail_desc": "Reviewing draft CAS fields (passport number, tuition paid, English assessment) so zero clerical errors trigger UKVI delays.",
+        "docs": [
+          "Official CAS Statement PDF (valid for 6 months)",
+          "Tuition deposit receipt reflected on CAS",
+          "Previous UK visa history disclosure (if applicable)"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "28-Day Funds",
+        "summary": "28-consecutive-day UKVI bank balance or loan letter.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: UKVI 28-Day Maintenance Audit",
+        "detail_desc": "Ensuring unencumbered funds (remaining Year 1 tuition + £1,570/mo London or £1,203/mo outside London for up to 9 months, per GOV.UK Nov 2026 update) remain untouched for 28 consecutive days.",
+        "docs": [
+          "28-day consecutive bank statement dated within 31 days of application",
+          "OR Education Loan sanction letter from UKVI-approved financial institution",
+          "Parent consent letter + birth certificate (if using parent account)"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "IHS & VFS",
+        "summary": "Immigration Health Surcharge & TB certificate.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: IHS Payment, TB Test & VFS Biometrics",
+        "detail_desc": "Paying £776/year Immigration Health Surcharge, securing UKVI-approved clinic TB clearance, and uploading digital dossier to VFS Global.",
+        "docs": [
+          "Immigration Health Surcharge (IHS) payment reference",
+          "Approved Clinic Tuberculosis (TB) Test Certificate",
+          "VFS Global Biometrics Appointment Confirmation"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "eVisa Approval",
+        "summary": "UKVI decision vignette & eVisa share code setup.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Credibility Interview Prep & eVisa Activation",
+        "detail_desc": "Preparing for UKVI credibility interview triggers and setting up UKVI digital eVisa + Graduate Route (18 months UG/PG, 3 yrs PhD for applications on/after Jan 1, 2027).",
+        "docs": [
+          "UKVI Credibility Interview prep sheet",
+          "90-day entry clearance vignette / UKVI account link",
+          "University BRP/eVisa enrollment verification"
+        ]
+      }
+    ]
+  },
+  "de": {
+    "country": "Germany (National D / Sperrkonto)",
+    "code": "DE-NATD-2025",
+    "processing_window": "4–8 Weeks (Expedited with APS)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Zulassung",
+        "summary": "Official German university admission & Uni-Assist VPD.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Zulassungsbescheid & ECTS Verification",
+        "detail_desc": "Validating official German admission letter (Zulassungsbescheid) and Uni-Assist VPD curricular equivalence.",
+        "docs": [
+          "Official Admission Letter (Zulassungsbescheid)",
+          "Uni-Assist VPD (Preliminary Review Documentation) where required",
+          "APS Academic Evaluation Certificate (for India/China/Vietnam applicants)"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "APS & Docs",
+        "summary": "APS certificate & certified degree legalization.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: APS Verification & Language Proof",
+        "detail_desc": "Fast-tracking APS verification and verifying IELTS/TOEFL or TestDaF/Goethe certificate validity.",
+        "docs": [
+          "Original APS Certificate",
+          "Certified translations (German/English) of secondary & bachelor transcripts",
+          "IELTS/TOEFL or TestDaF language certificate"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "Sperrkonto",
+        "summary": "€11,904 German Blocked Account + statutory health.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: Sperrkonto (€11,904) & TK/AOK Health Package",
+        "detail_desc": "Direct digital setup with Expatrio or Fintiba for €11,904 (€992/mo) blocked deposit plus German statutory health insurance (TK/Barmer).",
+        "docs": [
+          "Blocked Account Confirmation (€11,904 deposited & verified)",
+          "Incoming Travel Health Insurance + Statutory Student Health Insurance (TK/AOK)",
+          "Scholarship Award Letter (if exempting blocked account requirement)"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "VFS / Embassy",
+        "summary": "VIDEX form & German mission biometrics.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: VIDEX National D Application & Biometrics",
+        "detail_desc": "Completing the German VIDEX long-stay form, drafting a tailored German Motivationsschreiben, and organizing two identical dossier sets.",
+        "docs": [
+          "Completed & signed VIDEX National Visa application form",
+          "Tailored German-format Motivation Letter & tabular CV",
+          "2x biometric passport photos (35x45mm light background)"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Visa & Anmeldung",
+        "summary": "National D stamp & Munich/Berlin city registration.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Entry Stamp & Post-Arrival Anmeldung",
+        "detail_desc": "Passport collection, city hall residence registration (Anmeldung), blocked account monthly payout activation, and Ausländerbehörde permit.",
+        "docs": [
+          "National D Entry Visa (valid 6–12 months)",
+          "Wohnungsgeberbestätigung (landlord confirmation for Anmeldung)",
+          "German IBAN activation for monthly €992 release"
+        ]
+      }
+    ]
+  },
+  "ca": {
+    "country": "Canada (Study Permit — Regular Stream)",
+    "code": "CA-SP-2025",
+    "processing_window": "Standard IRCC Stream (SDS Closed)",
+    "steps": [
+      {
+        "step": 1,
+        "label": "DLI LOA & PAL",
+        "summary": "DLI Letter of Acceptance + Provincial Attestation (PAL).",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: DLI Letter of Acceptance & PAL Verification",
+        "detail_desc": "Validating Designated Learning Institution (DLI) number and securing Provincial Attestation Letter (PAL) where required.",
+        "docs": [
+          "Official DLI Letter of Acceptance (LOA)",
+          "Provincial Attestation Letter (PAL) — or exempt graduate proof",
+          "Upfront Year 1 tuition payment receipt"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "Proof of Funds",
+        "summary": "CAD $23,448/yr living funds (Quebec: $24,617) + tuition.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: IRCC Living Cost Proof (CAD $23,448) & GIC Option",
+        "detail_desc": "IRCC closed the SDS expedited stream; all permits use the regular stream. GICs remain accepted as strong financial proof alongside CAD $23,448/yr (effective Sept 1, 2026) plus Year 1 tuition & travel.",
+        "docs": [
+          "GIC Certificate (optional, CAD $23,448+) or liquid bank statements",
+          "Official university receipt confirming Year 1 tuition paid",
+          "Supplemental family net-worth & liquid reserve summary"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "Medical & SOP",
+        "summary": "IRCC eMedical upfront exam & Study Plan SOP.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: IRCC Panel Physician Exam & Study Plan",
+        "detail_desc": "Completing upfront eMedical with an IRCC panel physician and crafting a forensic Study Plan addressing career progression and ties.",
+        "docs": [
+          "Upfront eMedical Information Sheet (IME tracking)",
+          "2-page IRCC Study Plan / Statement of Purpose",
+          "IELTS Academic (6.5+ overall) or CELPIP/PTE score report"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "IRCC Portal",
+        "summary": "IMM 1294 filing & VAC Biometrics.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: IMM 1294 Filing & Biometric Instruction Letter",
+        "detail_desc": "Submitting IMM 1294, IMM 5645 Family Info, and completing VFS biometrics within 72 hours of BIL issuance.",
+        "docs": [
+          "IMM 1294 Application for Study Permit Made Outside Canada",
+          "IMM 5645 Family Information Form",
+          "Biometric Instruction Letter (BIL) & VFS stamp"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "POE & PGWP",
+        "summary": "Original Passport Request (OPR) & Port of Entry letter.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Passport Stamping & Border Study Permit",
+        "detail_desc": "Two-way courier passport stamping, Port of Entry (POE) Introduction Letter verification, and SIN/PGWP roadmap.",
+        "docs": [
+          "Original Passport Request (OPR) & S-1 Visa Counterfoil",
+          "IRCC Port of Entry (POE) Letter of Introduction",
+          "Co-op Work Permit eligibility check (if applicable)"
+        ]
+      }
+    ]
+  },
+  "au": {
+    "country": "Australia (Subclass 500 Student Visa)",
+    "code": "AU-500-2025",
+    "processing_window": "14–25 Calendar Days",
+    "steps": [
+      {
+        "step": 1,
+        "label": "Offer & OSHC",
+        "summary": "Unconditional offer & Overseas Student Health Cover.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 01: Full Offer & OSHC Policy Issuance",
+        "detail_desc": "Clearing all academic/English conditions and arranging Bupa/Allianz OSHC for the full duration of the visa.",
+        "docs": [
+          "Unconditional University Offer Letter",
+          "OSHC (Overseas Student Health Cover) Certificate",
+          "Academic transcripts & IELTS/PTE Academic report"
+        ]
+      },
+      {
+        "step": 2,
+        "label": "CoE Issuance",
+        "summary": "Confirmation of Enrolment (CoE) via PRISMS.",
+        "status": "STATUS: CLEARED",
+        "detail_title": "Step 02: Genuine Student (GS) & CoE Generation",
+        "detail_desc": "Passing university Genuine Student screening to unlock the official PRISMS Confirmation of Enrolment (CoE).",
+        "docs": [
+          "Official Confirmation of Enrolment (CoE) with CRICOS code",
+          "Genuine Student (GS) 4-question narrative dossier",
+          "Tuition deposit wire confirmation"
+        ]
+      },
+      {
+        "step": 3,
+        "label": "AUD 29,710",
+        "summary": "DHA financial capacity & sponsor income verification.",
+        "status": "IN PROTOCOL AUDIT",
+        "detail_title": "Step 03: Subclass 500 Financial Capacity Audit",
+        "detail_desc": "Verifying AUD $29,710 living cost + Year 1 tuition + travel (or annual family income threshold) under Department of Home Affairs rules.",
+        "docs": [
+          "Liquid savings / fixed deposits / approved bank loan sanction",
+          "Official annual personal income tax assessments of sponsors",
+          "Scholarship / Fee Remission award letter"
+        ]
+      },
+      {
+        "step": 4,
+        "label": "ImmiAccount",
+        "summary": "HAP ID Health Exam & ImmiAccount lodgement.",
+        "status": "SCHEDULED",
+        "detail_title": "Step 04: ImmiAccount Lodgement & HAP Medicals",
+        "detail_desc": "Generating HAP ID upfront, completing panel physician medicals, and uploading indexed PDF bundles to ImmiAccount.",
+        "docs": [
+          "HAP ID Medical Clearance Confirmation",
+          "ImmiAccount Subclass 500 Lodgement Receipt (AUD $2,500 base fee)",
+          "Biometrics collection confirmation (where applicable)"
+        ]
+      },
+      {
+        "step": 5,
+        "label": "Grant Notice",
+        "summary": "Subclass 500 Electronic Visa Grant & 485 pathway.",
+        "status": "FINAL STAGE",
+        "detail_title": "Step 05: Electronic Visa Grant & Subclass 485 Plan",
+        "detail_desc": "Receiving electronic Visa Grant Notice via VEVO and mapping post-study Subclass 485 Post-Higher Education Work rights (2 yrs UG/PG coursework; 3 yrs Research/PhD).",
+        "docs": [
+          "DHA Subclass 500 Visa Grant Notice PDF",
+          "VEVO verification check",
+          "Pre-departure Sydney/Melbourne accommodation & TFN briefing"
+        ]
+      }
+    ]
+  }
+}

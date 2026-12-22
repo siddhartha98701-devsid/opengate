@@ -81,7 +81,16 @@ class OpenGateHandler(BaseHTTPRequestHandler):
         return data
 
     def _serve_file(self, rel_path: str) -> None:
-        safe_path = os.path.normpath(os.path.join(PUBLIC_DIR, rel_path.lstrip("/")))
+        cleaned = rel_path.lstrip("/")
+        if (
+            cleaned.startswith("data/")
+            or cleaned == "data"
+            or cleaned.endswith((".php", ".db", ".sqlite", ".sqlite3", ".htaccess"))
+            or os.path.basename(cleaned).startswith(".")
+        ):
+            self.send_error(HTTPStatus.FORBIDDEN, "Access denied")
+            return
+        safe_path = os.path.normpath(os.path.join(PUBLIC_DIR, cleaned))
         if not safe_path.startswith(PUBLIC_DIR) or not os.path.isfile(safe_path):
             self.send_error(HTTPStatus.NOT_FOUND, "Resource not found")
             return

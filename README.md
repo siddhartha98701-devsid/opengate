@@ -37,4 +37,14 @@ The server listens on `http://0.0.0.0:8080` (configurable via `PORT` and `HOST` 
 
 ## Hosting
 
+### Option 1: IONOS Hosting Plus (Shared Web Hosting / Webspace Explorer)
+Everything inside `public/` is self-contained for Apache + PHP 7.4/8.x + PDO SQLite (`mod_rewrite` enabled):
+
+1. Open **IONOS Hosting Plus -> Webspace Explorer** (or connect via SFTP/SSH) and open the `/public` folder (or point your domain's webroot to `/public`).
+2. Upload the entire contents of the local `public/` folder (`index.html`, `destinations.html`, `services.html`, `success.html`, `contact.html`, `book.html`, `.htaccess`, `api.php`, `css/`, `js/`, `assets/`, `data/`).
+   - Ensure hidden files (`.htaccess` and `data/.htaccess`) are uploaded.
+   - `public/data/opengate.db` is pre-seeded with 11 destinations, 402 programs, and 13 case dossiers; `data/.htaccess` blocks direct HTTP downloads of the database.
+3. Verify `/api/health` returns `{"status":"ok","service":"opengate.edu","runtime":"php"}` and check that your IONOS domain + SSL certificate point to the `/public` folder.
+
+### Option 2: Python 3 Container / PaaS
 Ready to deploy via `Dockerfile`, `Procfile` (Railway/Heroku), or `render.yaml` (Render). Set `OPENGATE_DB_PATH` to a persistent disk path if deploying on ephemeral containers.
