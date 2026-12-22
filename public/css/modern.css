@@ -1,0 +1,738 @@
+/* OpenGate Overseas — Editorial European Admissions Design System
+   Harmonized with brand Oxford Navy (#0B1F3A) & Crimson (#C81E24) */
+
+:root {
+  --og-canvas: #f8f7f4;
+  --og-surface: #ffffff;
+  --og-surface-soft: #f2f1ed;
+  --og-navy: #0b1f3a;
+  --og-navy-deep: #071426;
+  --og-navy-soft: #132d52;
+  --og-ink: #0f172a;
+  --og-ink-muted: #4b5563;
+  --og-crimson: #c81e24;
+  --og-crimson-hover: #a5161b;
+  --og-border: #e4e4df;
+  --og-border-strong: #c8ccd4;
+  --og-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--og-canvas);
+    color: var(--og-ink);
+    scroll-behavior: smooth;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(11, 31, 58, 0.14);
+    color: var(--og-navy);
+  }
+}
+
+/* Focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--og-navy);
+  outline-offset: 2px;
+}
+
+/* -----------------------------------------------------
+   REFINED EDITORIAL SURFACES (Replaces AI Graph-Paper Grid)
+   ----------------------------------------------------- */
+.og-grid-surface {
+  position: relative;
+  background:
+    radial-gradient(ellipse 70% 60% at 88% 18%, rgba(11, 31, 58, 0.045), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 10% 85%, rgba(200, 30, 36, 0.03), transparent 65%),
+    linear-gradient(180deg, #ffffff 0%, #f6f5f1 100%);
+}
+
+.og-hero-surface {
+  position: relative;
+  background-color: #f6f5f1;
+  overflow: hidden;
+}
+
+.og-hero-media {
+  position: absolute;
+  inset: -8% 0 -8% 0;
+  background-size: cover;
+  background-position: 65% 42%;
+  background-repeat: no-repeat;
+  will-change: transform;
+  opacity: 0.44;
+  filter: saturate(0.92) contrast(1.03);
+  pointer-events: none;
+}
+
+.og-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(252, 251, 249, 0.88) 44%,
+      rgba(248, 247, 244, 0.45) 75%,
+      rgba(248, 247, 244, 0.62) 100%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(248, 247, 244, 0.08) 55%, rgba(248, 247, 244, 0.9) 100%);
+  pointer-events: none;
+}
+
+.og-band-dark {
+  position: relative;
+  background:
+    radial-gradient(ellipse 65% 80% at 85% 0%, rgba(200, 30, 36, 0.14), transparent 55%),
+    radial-gradient(ellipse 60% 70% at 10% 100%, rgba(30, 64, 124, 0.35), transparent 60%),
+    linear-gradient(180deg, #0b1f3a 0%, #071426 100%);
+}
+
+/* -----------------------------------------------------
+   ARCHITECTURAL CARDS & TACTILE HOVER EFFECTS
+   ----------------------------------------------------- */
+.og-card {
+  position: relative;
+  background: var(--og-surface);
+  border: 1px solid var(--og-border);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(11, 31, 58, 0.04),
+    0 6px 20px -12px rgba(11, 31, 58, 0.08);
+  transition:
+    transform 0.42s var(--og-ease),
+    box-shadow 0.42s var(--og-ease),
+    border-color 0.3s ease;
+}
+
+.og-card-hover {
+  overflow: hidden;
+}
+
+/* Subtle top navy→crimson accent line sweeping across on hover */
+.og-card-hover::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--og-navy) 0%, var(--og-crimson) 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--og-ease);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Very soft cursor-follow light sheen */
+.og-card-hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(11, 31, 58, 0.045),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.og-card-hover > * {
+  position: relative;
+  z-index: 2;
+}
+
+.og-card-hover:hover {
+  transform: translateY(-5px);
+  border-color: rgba(11, 31, 58, 0.24);
+  box-shadow:
+    0 10px 20px -10px rgba(11, 31, 58, 0.1),
+    0 24px 48px -18px rgba(11, 31, 58, 0.18);
+}
+
+.og-card-hover:hover::before {
+  transform: scaleX(1);
+}
+
+.og-card-hover:hover::after {
+  opacity: 1;
+}
+
+.og-card-hover img {
+  transition: transform 0.65s var(--og-ease);
+}
+
+.og-card-hover:hover img {
+  transform: scale(1.045);
+}
+
+/* Dark Band Metric Cards */
+.og-dark-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  transition:
+    transform 0.4s var(--og-ease),
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    box-shadow 0.4s var(--og-ease);
+}
+
+.og-dark-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: 0 20px 42px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Partner Tiles — Navy Invert Hover */
+#partner-grid [data-partner] {
+  transition:
+    background-color 0.35s var(--og-ease),
+    border-color 0.35s var(--og-ease),
+    color 0.25s ease,
+    transform 0.4s var(--og-ease),
+    box-shadow 0.4s var(--og-ease);
+}
+
+#partner-grid [data-partner]:hover {
+  background-color: var(--og-navy);
+  border-color: var(--og-navy);
+  color: #ffffff;
+}
+
+#partner-grid [data-partner]:hover span {
+  color: #ffffff !important;
+}
+
+#partner-grid [data-partner]:hover span:first-child {
+  color: #fca5a5 !important;
+}
+
+#partner-grid [data-partner]:hover span:last-child {
+  color: #cbd5e1 !important;
+}
+
+/* -----------------------------------------------------
+   FROSTED HEADER & NAV UNDERLINE HOVER
+   ----------------------------------------------------- */
+.og-glass-nav {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(11, 31, 58, 0.07);
+  transition:
+    box-shadow 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.og-glass-nav.is-scrolled {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom-color: rgba(11, 31, 58, 0.12);
+  box-shadow: 0 10px 30px -16px rgba(11, 31, 58, 0.18);
+}
+
+.og-nav-link {
+  position: relative;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.og-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--og-crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.32s var(--og-ease);
+}
+
+.og-nav-link:hover::after,
+.og-nav-link.is-active::after {
+  transform: scaleX(1);
+}
+
+/* -----------------------------------------------------
+   TACTILE BUTTONS WITH LIGHT SHEEN & ARROW NUDGE
+   ----------------------------------------------------- */
+.og-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  transition:
+    transform 0.25s var(--og-ease),
+    box-shadow 0.3s var(--og-ease),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.og-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -110%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s var(--og-ease);
+  pointer-events: none;
+}
+
+.og-btn:hover::after {
+  left: 140%;
+}
+
+.og-btn:hover {
+  transform: translateY(-2px);
+}
+
+.og-btn:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+.og-btn .material-symbols-outlined,
+.og-arrow-link .material-symbols-outlined {
+  transition: transform 0.28s var(--og-ease);
+}
+
+.og-btn:hover .material-symbols-outlined,
+.og-arrow-link:hover .material-symbols-outlined {
+  transform: translateX(3px);
+}
+
+.og-btn-primary {
+  background: var(--og-navy);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(11, 31, 58, 0.45);
+}
+
+.og-btn-primary:hover {
+  background: var(--og-navy-soft);
+  box-shadow: 0 14px 26px -10px rgba(11, 31, 58, 0.55);
+}
+
+.og-btn-crimson {
+  background: var(--og-crimson);
+  color: #ffffff;
+  box-shadow: 0 8px 22px -8px rgba(200, 30, 36, 0.48);
+}
+
+.og-btn-crimson:hover {
+  background: var(--og-crimson-hover);
+  box-shadow: 0 14px 28px -10px rgba(200, 30, 36, 0.58);
+}
+
+/* Smooth hover lift for table rows & footer links */
+table tbody tr {
+  transition: background-color 0.22s ease;
+}
+
+table tbody tr:hover {
+  background-color: #f6f7fa;
+}
+
+.og-hub-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  transition: transform 0.26s var(--og-ease), color 0.22s ease;
+}
+
+.og-hub-item:hover {
+  transform: translateX(4px);
+}
+
+/* Pill / chip hover lift */
+a[href^="/destinations?country="] {
+  transition:
+    transform 0.26s var(--og-ease),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* Smooth Accordion Panel Animation */
+.og-faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.36s var(--og-ease), opacity 0.28s ease;
+  opacity: 0;
+}
+
+.og-faq-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.og-faq-inner {
+  overflow: hidden;
+}
+
+/* -----------------------------------------------------
+   TYPOGRAPHY & SCROLL-TRIGGERED REVEALS
+   ----------------------------------------------------- */
+.og-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.og-line-inner {
+  display: inline-block;
+  transform: translateY(108%);
+  opacity: 0;
+  animation: ogLineReveal 0.85s var(--og-ease) forwards;
+}
+
+.og-line-delay-1 {
+  animation-delay: 0.09s;
+}
+.og-line-delay-2 {
+  animation-delay: 0.18s;
+}
+.og-line-delay-3 {
+  animation-delay: 0.27s;
+}
+
+@keyframes ogLineReveal {
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.og-fade-up {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: ogFadeUp 0.78s var(--og-ease) forwards;
+}
+
+@keyframes ogFadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.og-serif-accent {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  position: relative;
+  display: inline-block;
+}
+
+.og-serif-accent::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0.04em;
+  width: 100%;
+  height: 0.065em;
+  background: var(--og-crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: ogUnderlineSweep 0.9s var(--og-ease) 0.4s forwards;
+}
+
+@keyframes ogUnderlineSweep {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Scroll-Triggered Directional Reveals */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.72s var(--og-ease),
+    transform 0.72s var(--og-ease);
+  will-change: opacity, transform;
+}
+
+[data-reveal="left"] {
+  transform: translateX(-28px);
+}
+
+[data-reveal="right"] {
+  transform: translateX(28px);
+}
+
+[data-reveal="scale"] {
+  transform: scale(0.95) translateY(14px);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Animated Divider Rule on Scroll */
+.og-rule-reveal {
+  position: relative;
+}
+
+.og-rule-reveal::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 64px;
+  background: linear-gradient(90deg, var(--og-crimson), var(--og-navy));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.75s var(--og-ease) 0.15s;
+}
+
+.og-rule-reveal.is-visible::after {
+  transform: scaleX(1);
+}
+
+/* -----------------------------------------------------
+   CONTINUOUS READING SCROLL PROGRESS & ROUTE BAR
+   ----------------------------------------------------- */
+#og-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  z-index: 105;
+  background: linear-gradient(90deg, var(--og-navy) 0%, var(--og-crimson) 100%);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+#og-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  z-index: 110;
+  background: linear-gradient(90deg, var(--og-crimson) 0%, var(--og-navy) 100%);
+  transition: width 0.28s ease, opacity 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#og-top-progress.is-active {
+  opacity: 1;
+}
+
+/* Subtle Loading Curtain (kept invisible so page loads crisply with zero artificial blocking) */
+#og-page-curtain {
+  display: none !important;
+}
+
+/* Shimmer Skeleton Loader */
+.og-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #ebeae5;
+  border-radius: 8px;
+}
+
+.og-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  animation: ogShimmer 1.3s infinite;
+}
+
+@keyframes ogShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Inline Button Spinner */
+.og-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: ogSpin 0.65s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes ogSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Audio Equalizer Active Pulse */
+@keyframes og-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.og-eq-playing span {
+  transform-origin: bottom;
+  animation: og-eq-bar 0.7s ease-in-out infinite;
+}
+
+.og-eq-playing span:nth-child(odd) {
+  animation-duration: 0.52s;
+}
+
+.og-eq-playing span:nth-child(3n) {
+  animation-duration: 0.85s;
+}
+
+/* Modern Range Slider */
+input[type="range"].og-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #deddd6;
+  border-radius: 999px;
+}
+
+input[type="range"].og-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--og-crimson);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.3);
+  transition: transform 0.2s var(--og-ease);
+}
+
+input[type="range"].og-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].og-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--og-crimson);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.3);
+}
+
+/* Student Chronicle Slideshow Transitions & Tab Progress */
+.og-chronicle-stage {
+  transition:
+    opacity 0.34s var(--og-ease),
+    transform 0.34s var(--og-ease);
+}
+
+.og-chronicle-stage.is-leaving {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+.og-chronicle-stage.is-entering {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.og-chronicle-tab {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s var(--og-ease);
+}
+
+.og-chronicle-tab:hover {
+  transform: translateY(-1px);
+}
+
+.og-chronicle-tab.is-active .og-tab-bar {
+  animation: ogSlideProgress 6s linear forwards;
+}
+
+.og-chronicle-paused .og-chronicle-tab.is-active .og-tab-bar {
+  animation-play-state: paused;
+}
+
+.og-tab-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 100%;
+  background: var(--og-crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@keyframes ogSlideProgress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .og-line-inner,
+  .og-fade-up,
+  .og-serif-accent::after,
+  .og-rule-reveal::after {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .og-hero-media {
+    transform: none !important;
+  }
+}

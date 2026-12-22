@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact — OpenGate Overseas</title>
+  <link rel="icon" type="image/jpeg" href="/assets/images/opengate-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,500,0,0" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            display: ["Plus Jakarta Sans", "sans-serif"],
+            serif: ["Instrument Serif", "Georgia", "serif"],
+            body: ["Inter", "sans-serif"],
+            label: ["Plus Jakarta Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/css/modern.css" />
+</head>
+<body class="bg-[#f8f7f4] font-body text-slate-900 antialiased">
+  <header id="og-header"></header>
+
+  <main class="w-full pt-20">
+    <!-- Page Header -->
+    <section class="og-grid-surface border-b border-slate-900/10">
+      <div class="max-w-7xl mx-auto px-6 lg:px-12 pt-14 pb-12 w-full">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="space-y-3 max-w-3xl">
+            <span class="text-xs font-label uppercase tracking-[0.16em] font-semibold text-[#c81e24] block og-fade-up">
+              Contact OpenGate Overseas
+            </span>
+            <h1 class="font-headline font-extrabold text-4xl sm:text-6xl tracking-tight text-[#0b1f3a] leading-[0.98]">
+              <span class="og-line-mask"><span class="og-line-inner">Get in <span class="og-serif-accent text-[#c81e24] pr-2">Touch</span></span></span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed og-fade-up" style="animation-delay:0.22s">
+              Visit us in Palermo or connect online for Italy, Germany, Austria, Canada, Europe, and global admissions support.
+            </p>
+          </div>
+          <a href="/book" class="px-6 py-3.5 og-btn og-btn-crimson font-label text-xs font-semibold shrink-0 text-center og-fade-up" style="animation-delay:0.3s">
+            Need a 45-Min Video Call Instead? →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid: Regional Hubs + Contact Dispatch Form -->
+    <section class="max-w-7xl mx-auto px-6 lg:px-12 py-16 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <!-- Left: Address & Contact Details -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h2 class="font-headline font-bold text-xl text-[#0b1f3a]">Our Address</h2>
+            <span class="text-[11px] font-label uppercase text-slate-500">Italy &amp; Online</span>
+          </div>
+          <div id="hubs-grid" class="space-y-4"></div>
+        </div>
+
+        <!-- Right: Direct Inquiry Form -->
+        <div class="lg:col-span-7">
+          <div data-reveal class="og-card p-6 sm:p-8">
+            <div class="pb-4 border-b border-slate-200 mb-6 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-label uppercase font-semibold text-[#c81e24] tracking-widest block">Direct Inquiry</span>
+                <h2 class="font-headline font-bold text-2xl text-[#0b1f3a] mt-0.5">Send Us a Message</h2>
+              </div>
+              <span id="selected-hub-pill" class="px-3 py-1 rounded-full bg-rose-50 text-[#c81e24] border border-rose-200 font-label text-xs font-semibold">Palermo, Italy</span>
+            </div>
+
+            <form id="contact-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Office</label>
+                  <select id="ct-hub" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#0b1f3a]">
+                    <option value="Palermo">Palermo, Italy (Via Filippo Corazza, 121)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Routing Category</label>
+                  <select id="ct-category" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1d4ed8]">
+                    <option value="Admissions Inquiry">Admissions Inquiry</option>
+                    <option value="Visa Refusal / 214(b) Appeal">Visa Refusal / 214(b) Appeal</option>
+                    <option value="Scholarship &amp; Loan Audit">Scholarship &amp; Loan Audit</option>
+                    <option value="Document / Transcript Verification">Document Verification</option>
+                    <option value="University Partnership">University Partnership</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Full Name *</label>
+                  <input id="ct-name" required type="text" placeholder="Your full name"
+                    class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#1d4ed8] focus:outline-none font-medium" />
+                </div>
+                <div>
+                  <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Official Email *</label>
+                  <input id="ct-email" required type="email" placeholder="name@domain.com"
+                    class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#1d4ed8] focus:outline-none font-medium" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Phone / WhatsApp (Optional)</label>
+                <input id="ct-phone" type="tel" placeholder="+39 / +49 / +44 / +91..."
+                  class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#1d4ed8] focus:outline-none font-medium" />
+              </div>
+
+              <div>
+                <label class="block font-label font-semibold text-xs text-slate-700 mb-1.5">Brief &amp; Specific Questions *</label>
+                <textarea id="ct-message" required rows="4" placeholder="Include target intake, current academic profile, or specific visa refusal code if applicable..."
+                  class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#1d4ed8] focus:outline-none"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 og-btn og-btn-crimson font-headline text-sm font-semibold cursor-pointer">
+                Send Inquiry →
+              </button>
+            </form>
+
+            <div id="contact-success" class="hidden mt-6 p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-center"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Operational FAQ Accordion -->
+    <section class="w-full bg-white border-t border-slate-900/10 py-16">
+      <div class="max-w-7xl mx-auto px-6 lg:px-12">
+        <div data-reveal class="mb-8">
+          <span class="text-xs font-mono uppercase tracking-widest text-[#c81e24] font-semibold">Operational Protocols</span>
+          <h2 class="text-3xl font-headline font-extrabold text-slate-950 mt-1">Frequently Asked Questions</h2>
+        </div>
+        <div id="faq-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="og-footer"></footer>
+
+  <script src="/js/shell.js"></script>
+  <script src="/js/contact.js"></script>
+</body>
+</html>

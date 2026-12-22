@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Destinations &amp; Programs Explorer — OpenGate Overseas</title>
+  <link rel="icon" type="image/jpeg" href="/assets/images/opengate-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,500,0,0" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            display: ["Plus Jakarta Sans", "sans-serif"],
+            serif: ["Instrument Serif", "Georgia", "serif"],
+            body: ["Inter", "sans-serif"],
+            label: ["Plus Jakarta Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/css/modern.css" />
+</head>
+<body class="bg-[#f8f7f4] font-body text-slate-900 antialiased">
+  <header id="og-header"></header>
+
+  <main class="w-full pt-20">
+    <!-- Explorer Header Section -->
+    <section class="og-grid-surface border-b border-slate-900/10 px-6 lg:px-12 py-12 lg:py-16">
+      <div class="max-w-7xl mx-auto flex flex-col gap-7">
+        <div class="flex flex-wrap items-center justify-between gap-4 og-fade-up">
+          <span class="text-xs font-label uppercase tracking-[0.16em] text-[#c81e24] font-semibold">
+            Verified University Directory
+          </span>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-label">
+            <span class="text-slate-500">Active Filters:</span>
+            <span id="activeFilterBadge" class="bg-[#0b1f3a] text-white font-semibold px-3 py-1 rounded-full text-[11px] font-mono">All Destinations • All Fields</span>
+            <button id="resetAllFilters" type="button" class="text-[#c81e24] hover:underline cursor-pointer font-semibold">Clear Matrix</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div class="lg:col-span-8">
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-headline font-extrabold tracking-tight text-[#0b1f3a] leading-[0.98]">
+              <span class="og-line-mask"><span class="og-line-inner">Destinations &amp;</span></span>
+              <span class="og-line-mask"><span class="og-line-inner og-line-delay-1"><span class="og-serif-accent text-[#c81e24] pr-2">Degree</span> Explorer</span></span>
+            </h1>
+            <p class="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed og-fade-up" style="animation-delay:0.2s">
+              Explore curated universities in Italy, Germany, Austria, Canada, and mainland Europe — extending to the UK, USA, Australia, Ireland, and Singapore with scholarship and visa filters.
+            </p>
+          </div>
+          <div class="lg:col-span-4 og-fade-up" style="animation-delay:0.28s">
+            <div class="og-card p-5">
+              <div class="flex justify-between items-center mb-2 text-xs font-label text-slate-600 font-semibold">
+                <span>Shortlisted Programs</span>
+                <span id="shortlistCountHeader" class="text-[#c81e24] font-mono font-bold text-base">0</span>
+              </div>
+              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div id="shortlistBar" class="bg-gradient-to-r from-[#c81e24] to-[#1d4ed8] h-full rounded-full transition-all duration-300 w-0"></div>
+              </div>
+              <div class="mt-3 flex justify-between items-center text-[11px] font-mono">
+                <span class="text-slate-500">Max comparison cap: 4</span>
+                <button type="button" id="openDrawerHeaderBtn" class="font-semibold text-[#1d4ed8] hover:underline cursor-pointer">See More →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width Search Bar & Fast Tags -->
+        <div class="pt-5 border-t border-slate-900/10 flex flex-col gap-3.5 og-fade-up" style="animation-delay:0.35s">
+          <div class="relative w-full">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+            <input id="searchInput" type="text" placeholder="Search university, degree, or city (e.g. 'PoliMi', 'TUM', 'Bologna', 'Delft', 'CS')..."
+              class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white border border-slate-900/12 text-xs sm:text-sm font-body placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8] shadow-sm" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono uppercase text-slate-500 mr-1 font-semibold">Fast Tags:</span>
+            <button type="button" data-tag="stem" class="filter-tag px-3.5 py-2 text-xs font-label font-semibold rounded-full border border-slate-900/12 bg-white hover:border-slate-900/35 transition-all shadow-sm cursor-pointer">
+              + STEM Designated
+            </button>
+            <button type="button" data-tag="gre-opt" class="filter-tag px-3.5 py-2 text-xs font-label font-semibold rounded-full border border-slate-900/12 bg-white hover:border-slate-900/35 transition-all shadow-sm cursor-pointer">
+              + No GRE Required
+            </button>
+            <button type="button" data-tag="scholarship" class="filter-tag px-3.5 py-2 text-xs font-label font-semibold rounded-full border border-slate-900/12 bg-white hover:border-[#c81e24] transition-all shadow-sm cursor-pointer">
+              + Scholarship Ready
+            </button>
+            <button type="button" data-tag="low-tuition" class="filter-tag px-3.5 py-2 text-xs font-label font-semibold rounded-full border border-slate-900/12 bg-white hover:border-slate-900/35 transition-all shadow-sm cursor-pointer">
+              + Tuition-Free / Funded
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid & Multi-Faceted Filter Layout -->
+    <section class="max-w-7xl mx-auto px-6 lg:px-12 py-12 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Sticky Faceted Filter Sidebar -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-24 z-20 space-y-6">
+          <div class="og-card p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
+              <h2 class="text-sm font-headline font-bold text-[#0b1f3a] flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg text-[#c81e24]">tune</span> Filter Programs
+              </h2>
+              <button id="resetFormBtn" type="button" class="text-xs font-label font-semibold text-[#c81e24] hover:underline cursor-pointer">
+                Reset Filters
+              </button>
+            </div>
+
+            <form id="filterForm" class="space-y-6 text-xs font-label">
+              <!-- Destination Country -->
+              <div>
+                <label class="font-bold text-slate-900 mb-2.5 flex items-center justify-between">
+                  <span>01. Destination Territory</span>
+                  <span class="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Multi-Select</span>
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 cursor-pointer hover:border-[#c81e24] transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Italy" />
+                    <span class="font-semibold text-slate-950">Italy</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 cursor-pointer hover:border-[#c81e24] transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Germany" />
+                    <span class="font-semibold text-slate-950">Germany</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 cursor-pointer hover:border-[#c81e24] transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Austria" />
+                    <span class="font-semibold text-slate-950">Austria</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 cursor-pointer hover:border-[#c81e24] transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Canada" />
+                    <span class="font-semibold text-slate-950">Canada</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Netherlands" />
+                    <span class="font-medium">Netherlands</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="France" />
+                    <span class="font-medium">France</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Ireland" />
+                    <span class="font-medium">Ireland</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="UK" />
+                    <span class="font-medium">United Kingdom</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="USA" />
+                    <span class="font-medium">United States</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Australia" />
+                    <span class="font-medium">Australia</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400 transition-colors col-span-2">
+                    <input class="accent-[#c81e24] h-4 w-4 rounded" name="country" type="checkbox" value="Singapore" />
+                    <span class="font-medium">Singapore</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Degree Level -->
+              <div>
+                <label class="block font-bold text-slate-900 mb-2.5">02. Degree Level</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button class="level-btn px-3 py-1.5 rounded-full border border-[#0b1f3a] bg-[#0b1f3a] text-white font-semibold cursor-pointer" data-level="ALL" type="button">ALL</button>
+                  <button class="level-btn px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:border-slate-400 font-semibold cursor-pointer" data-level="Bachelors" type="button">Bachelors</button>
+                  <button class="level-btn px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:border-slate-400 font-semibold cursor-pointer" data-level="Masters" type="button">Masters</button>
+                  <button class="level-btn px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:border-slate-400 font-semibold cursor-pointer" data-level="MBA" type="button">MBA</button>
+                  <button class="level-btn px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:border-slate-400 font-semibold cursor-pointer" data-level="PhD" type="button">PhD</button>
+                </div>
+              </div>
+
+              <!-- Field of Study -->
+              <div>
+                <label class="block font-bold text-slate-900 mb-2">03. Discipline Matrix</label>
+                <select id="disciplineSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1d4ed8]">
+                  <option value="">All Fields of Study</option>
+                  <option value="cs">Computer Science &amp; AI</option>
+                  <option value="engineering">Engineering &amp; Robotics</option>
+                  <option value="business">Business, Finance &amp; MBA</option>
+                  <option value="healthcare">Medicine, Biotech &amp; Life Sciences</option>
+                  <option value="law">International Law &amp; Governance</option>
+                  <option value="architecture">Architecture &amp; Urban Design</option>
+                  <option value="humanities">Economics &amp; Humanities</option>
+                </select>
+              </div>
+
+              <!-- Intake Window -->
+              <div>
+                <label class="block font-bold text-slate-900 mb-2">04. Intake Window</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400">
+                    <input checked class="accent-[#c81e24]" name="intake" type="radio" value="all" />
+                    <span>Any Cohort</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400">
+                    <input class="accent-[#c81e24]" name="intake" type="radio" value="fall-2027" />
+                    <span>Fall 2027</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400">
+                    <input class="accent-[#c81e24]" name="intake" type="radio" value="spring-2027" />
+                    <span>Spring 2027</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-400">
+                    <input class="accent-[#c81e24]" name="intake" type="radio" value="rolling" />
+                    <span>Rolling</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Tuition Budget Range Slider -->
+              <div class="pt-1">
+                <div class="flex justify-between items-center mb-2.5">
+                  <label class="font-bold text-slate-900">05. Tuition Ceiling (Annual)</label>
+                  <span id="budgetValue" class="text-xs font-mono font-semibold bg-[#0b1f3a] text-white px-2.5 py-0.5 rounded-full">$65,000+ / yr</span>
+                </div>
+                <input id="budgetRange" class="w-full og-range cursor-pointer" max="70000" min="0" step="5000" type="range" value="70000" />
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5">
+                  <span>Tuition-Free (€0)</span>
+                  <span>$35,000</span>
+                  <span>$65,000+</span>
+                </div>
+              </div>
+            </form>
+
+            <div class="mt-6 rounded-xl bg-[#0b1f3a] text-white p-4">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 block mb-1 font-semibold">Fast-Track Notice</span>
+              <p class="text-[11px] leading-relaxed text-slate-300">
+                Direct institutional review helps OpenGate candidates hit priority deadlines across Spring 2027 and Fall 2027 intakes worldwide.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- University & Program Grid -->
+        <div class="lg:col-span-8 flex flex-col gap-6">
+          <div class="og-card p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#c81e24]"></span>
+              <span id="resultsCount" class="text-xs font-label font-bold text-slate-900">Loading Curated Programs...</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-label">
+              <span class="text-slate-500">Sort By:</span>
+              <select id="sortSelect" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer">
+                <option value="rank">World Ranking (QS/THE)</option>
+                <option value="cost_asc">Tuition: Low to High</option>
+                <option value="deadline">Deadline: Nearest</option>
+                <option value="work_years">Post-Study Work Permit</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+          <div id="loadMoreWrap" class="hidden flex flex-col items-center gap-2 pt-2">
+            <button id="loadMoreBtn" type="button" class="px-6 py-3 og-btn og-btn-primary font-label text-xs font-semibold cursor-pointer">
+              Load More Programs
+            </button>
+            <span id="loadMoreMeta" class="text-[11px] font-mono text-slate-500"></span>
+          </div>
+
+          <div id="noResultsState" class="hidden og-card p-12 text-center">
+            <span class="material-symbols-outlined text-4xl text-[#c81e24] mb-2">filter_alt_off</span>
+            <h4 class="text-xl font-headline font-bold text-slate-950">No Matching Programs In Selected Matrix</h4>
+            <p class="text-xs text-slate-600 max-w-md mx-auto mt-2">
+              No active institutional agreements currently match that specific combination of criteria. Expand your tuition ceiling or clear active fast tags.
+            </p>
+            <button id="clearStateBtn" type="button" class="mt-5 px-6 py-2.5 og-btn og-btn-primary font-label text-xs font-semibold cursor-pointer">
+              Reset Matrix Criteria
+            </button>
+          </div>
+
+          <!-- OpenGate Overseas Contact Card -->
+          <div data-reveal class="og-card p-6 mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="text-[10px] font-label uppercase font-semibold text-[#c81e24] tracking-widest block">Need Help Choosing?</span>
+              <h4 class="text-base font-headline font-bold text-[#0b1f3a]">OpenGate Overseas — Palermo, Italy</h4>
+              <p class="text-xs text-slate-600">Via Filippo Corazza, 121, Palermo - 90127, Italy • <a href="mailto:info@opengateoverseas.it" class="underline hover:text-[#c81e24]">info@opengateoverseas.it</a></p>
+            </div>
+            <a href="/book" class="px-5 py-2.5 og-btn og-btn-crimson font-label text-xs font-semibold whitespace-nowrap shrink-0 text-center">
+              Book Free Consultation →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Floating Drawer -->
+    <div id="compareDrawer" class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-900/15 shadow-[0_-18px_50px_-15px_rgba(15,23,42,0.25)] transform translate-y-full transition-transform duration-300">
+      <div class="max-w-7xl mx-auto px-6 lg:px-12 py-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-3">
+          <div class="flex items-center gap-3">
+            <span id="drawerBadge" class="px-2.5 py-0.5 rounded-full bg-[#c81e24] text-white font-mono text-xs font-semibold">0/4 Selected</span>
+            <span class="text-xs font-headline font-bold text-[#0b1f3a]">Compare Shortlisted Programs</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="clearShortlistBtn" type="button" class="text-xs font-label font-semibold text-[#c81e24] hover:underline cursor-pointer">Clear All</button>
+            <button id="closeDrawerBtn" type="button" aria-label="Close drawer" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-900 hover:text-white cursor-pointer">✕</button>
+          </div>
+        </div>
+        <div id="shortlistContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div class="mt-4 pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span class="text-xs text-slate-600">Comparative matrix evaluates annual tuition, living cost, post-study terms, and GPA thresholds.</span>
+          <button id="launchCompareBtn" type="button" class="w-full sm:w-auto px-6 py-2.5 og-btn og-btn-primary font-label text-xs font-semibold cursor-pointer">
+            Launch Side-by-Side Evaluation →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Shortlist Trigger Button -->
+    <button id="floatingDrawerTrigger" type="button" class="fixed bottom-6 right-6 z-30 bg-[#0b1f3a] text-white border border-white/15 rounded-full font-label text-xs font-semibold px-4 py-3 shadow-[0_14px_30px_-8px_rgba(15,23,42,0.5)] flex items-center gap-2 hover:bg-[#c81e24] transition-all cursor-pointer">
+      <span class="material-symbols-outlined text-lg">compare_arrows</span>
+      <span>Compare Shortlist (<span id="floatingCount">0</span>)</span>
+    </button>
+  </main>
+
+  <footer id="og-footer"></footer>
+
+  <script src="/js/shell.js"></script>
+  <script src="/js/destinations.js"></script>
+</body>
+</html>
