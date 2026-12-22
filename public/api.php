@@ -1,7 +1,8 @@
 <?php
 /**
  * OpenGate Overseas Education Consultancy — PHP REST API, PDF & ICS Router
- * Compatible with IONOS Hosting Plus (Apache + mod_rewrite + PHP 7.4/8.x + PDO SQLite).
+ * Supports PDO SQLite, native SQLite3 extension, and zero-dependency JSON storage fallback
+ * for IONOS Hosting Plus (Apache + mod_rewrite + PHP 7.4/8.x).
  */
 
 ini_set('display_errors', '0');
@@ -33,106 +34,504 @@ function send_bytes(int $status, string $bytes, string $contentType, string $fil
     exit;
 }
 
-function get_db(): PDO {
+// ---------------------------------------------------------------------------
+// Storage Abstraction: pdo_sqlite -> sqlite3 -> json fallback
+// ---------------------------------------------------------------------------
+
+function resolve_db_path(): string {
     $envPath = getenv('OPENGATE_DB_PATH');
     $localDb = __DIR__ . '/data/opengate.db';
     $parentDb = dirname(__DIR__) . '/data/opengate.db';
 
     if ($envPath !== false && trim($envPath) !== '') {
-        $dbPath = trim($envPath);
-    } elseif (is_file($localDb)) {
-        $dbPath = $localDb;
-    } elseif (is_file($parentDb)) {
-        $dbPath = $parentDb;
-    } else {
-        $dbPath = $localDb;
+        return trim($envPath);
     }
+    if (is_file($localDb)) {
+        return $localDb;
+    }
+    if (is_file($parentDb)) {
+        return $parentDb;
+    }
+    return $localDb;
+}
 
+function detect_storage_mode(): string {
+    $dbFile = resolve_db_path();
+    $hasDb = is_file($dbFile);
+
+    if (extension_loaded('pdo_sqlite') && ($hasDb || is_writable(dirname($dbFile)))) {
+        return 'pdo_sqlite';
+    }
+    if (class_exists('SQLite3') && ($hasDb || is_writable(dirname($dbFile)))) {
+        return 'sqlite3';
+    }
+    return 'json';
+}
+
+function get_pdo(): PDO {
+    $dbPath = resolve_db_path();
     $dir = dirname($dbPath);
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
     }
-
     $pdo = new PDO('sqlite:' . $dbPath, null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
     $pdo->exec('PRAGMA busy_timeout = 5000;');
-
-    // Ensure submission tables exist only if missing (avoids write lock on read-only paths)
-    $tblCheck = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='assessments'")->fetchColumn();
-    if (!$tblCheck) {
-        $pdo->exec('
-            CREATE TABLE IF NOT EXISTS assessments (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                reference_code TEXT UNIQUE NOT NULL,
-                source_form TEXT NOT NULL,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                gpa_raw TEXT NOT NULL,
-                english_score TEXT NOT NULL,
-                study_level TEXT NOT NULL,
-                target_country TEXT NOT NULL,
-                test_status TEXT NOT NULL,
-                eligibility_score INTEGER NOT NULL,
-                result_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS consultations (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                confirmation_code TEXT UNIQUE NOT NULL,
-                countries TEXT NOT NULL,
-                intake TEXT NOT NULL,
-                counseling_mode TEXT NOT NULL,
-                education_level TEXT NOT NULL,
-                target_degree TEXT NOT NULL,
-                gpa_raw TEXT NOT NULL,
-                test_statuses TEXT NOT NULL,
-                preferred_date TEXT NOT NULL,
-                preferred_time TEXT NOT NULL,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                country_dial TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                city TEXT NOT NULL,
-                counselor_name TEXT NOT NULL,
-                notes TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS applications (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                application_ref TEXT UNIQUE NOT NULL,
-                program_ids TEXT NOT NULL,
-                program_names TEXT NOT NULL,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                gpa_raw TEXT NOT NULL,
-                intake TEXT NOT NULL,
-                statement_note TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS contact_inquiries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                ticket_ref TEXT UNIQUE NOT NULL,
-                hub_city TEXT NOT NULL,
-                category TEXT NOT NULL,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                message TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                email TEXT UNIQUE NOT NULL,
-                subscribed_at TEXT NOT NULL
-            );
-        ');
-    }
-
+    ensure_sqlite_tables_pdo($pdo);
     return $pdo;
 }
+
+function get_sqlite3(): SQLite3 {
+    $dbPath = resolve_db_path();
+    $dir = dirname($dbPath);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    $db = new SQLite3($dbPath);
+    $db->busyTimeout(5000);
+    ensure_sqlite_tables_native($db);
+    return $db;
+}
+
+function sqlite_submission_ddl(): string {
+    return '
+        CREATE TABLE IF NOT EXISTS assessments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_code TEXT UNIQUE NOT NULL,
+            source_form TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            gpa_raw TEXT NOT NULL,
+            english_score TEXT NOT NULL,
+            study_level TEXT NOT NULL,
+            target_country TEXT NOT NULL,
+            test_status TEXT NOT NULL,
+            eligibility_score INTEGER NOT NULL,
+            result_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS consultations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            confirmation_code TEXT UNIQUE NOT NULL,
+            countries TEXT NOT NULL,
+            intake TEXT NOT NULL,
+            counseling_mode TEXT NOT NULL,
+            education_level TEXT NOT NULL,
+            target_degree TEXT NOT NULL,
+            gpa_raw TEXT NOT NULL,
+            test_statuses TEXT NOT NULL,
+            preferred_date TEXT NOT NULL,
+            preferred_time TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            country_dial TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            city TEXT NOT NULL,
+            counselor_name TEXT NOT NULL,
+            notes TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            application_ref TEXT UNIQUE NOT NULL,
+            program_ids TEXT NOT NULL,
+            program_names TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            gpa_raw TEXT NOT NULL,
+            intake TEXT NOT NULL,
+            statement_note TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS contact_inquiries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ticket_ref TEXT UNIQUE NOT NULL,
+            hub_city TEXT NOT NULL,
+            category TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE NOT NULL,
+            subscribed_at TEXT NOT NULL
+        );
+    ';
+}
+
+function ensure_sqlite_tables_pdo(PDO $pdo): void {
+    $exists = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='assessments'")->fetchColumn();
+    if (!$exists) {
+        $pdo->exec(sqlite_submission_ddl());
+    }
+}
+
+function ensure_sqlite_tables_native(SQLite3 $db): void {
+    $exists = $db->querySingle("SELECT name FROM sqlite_master WHERE type='table' AND name='assessments'");
+    if (!$exists) {
+        $db->exec(sqlite_submission_ddl());
+    }
+}
+
+function json_catalog_read(string $name): array {
+    $path = __DIR__ . '/data/' . $name . '.json';
+    if (!is_file($path)) {
+        return [];
+    }
+    $raw = file_get_contents($path);
+    if ($raw === false) {
+        return [];
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function json_submissions_dir(): string {
+    $dir = __DIR__ . '/data/submissions';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function json_submission_read(string $table): array {
+    $path = json_submissions_dir() . '/' . $table . '.json';
+    if (!is_file($path)) {
+        return [];
+    }
+    $raw = file_get_contents($path);
+    if ($raw === false || trim($raw) === '') {
+        return [];
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function json_submission_append(string $table, array $row): void {
+    $path = json_submissions_dir() . '/' . $table . '.json';
+    $fp = fopen($path, 'c+');
+    if ($fp === false) {
+        throw new RuntimeException("Unable to open storage file for {$table}");
+    }
+    try {
+        if (!flock($fp, LOCK_EX)) {
+            throw new RuntimeException("Unable to lock storage file for {$table}");
+        }
+        $stat = fstat($fp);
+        $size = is_array($stat) ? (int)$stat['size'] : 0;
+        rewind($fp);
+        $raw = $size > 0 ? fread($fp, $size) : '';
+        $rows = ($raw !== false && trim($raw) !== '') ? json_decode($raw, true) : [];
+        if (!is_array($rows)) {
+            $rows = [];
+        }
+        $rows[] = $row;
+        $encoded = json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, $encoded === false ? '[]' : $encoded);
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    } finally {
+        fclose($fp);
+    }
+}
+
+function store_query_all(string $mode, string $sql, array $params = []): array {
+    if ($mode === 'pdo_sqlite') {
+        $pdo = get_pdo();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+    if ($mode === 'sqlite3') {
+        $db = get_sqlite3();
+        $stmt = $db->prepare($sql);
+        foreach ($params as $idx => $val) {
+            $type = is_int($val) ? SQLITE3_INTEGER : (is_float($val) ? SQLITE3_FLOAT : SQLITE3_TEXT);
+            $stmt->bindValue($idx + 1, $val, $type);
+        }
+        $res = $stmt->execute();
+        $rows = [];
+        while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
+            $rows[] = $row;
+        }
+        $db->close();
+        return $rows;
+    }
+    return [];
+}
+
+function store_exec(string $mode, string $sql, array $params = []): void {
+    if ($mode === 'pdo_sqlite') {
+        $pdo = get_pdo();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return;
+    }
+    if ($mode === 'sqlite3') {
+        $db = get_sqlite3();
+        $stmt = $db->prepare($sql);
+        foreach ($params as $idx => $val) {
+            $type = is_int($val) ? SQLITE3_INTEGER : (is_float($val) ? SQLITE3_FLOAT : SQLITE3_TEXT);
+            $stmt->bindValue($idx + 1, $val, $type);
+        }
+        $stmt->execute();
+        $db->close();
+    }
+}
+
+function hydrate_program_row(array $r): array {
+    if (is_string($r['tags'] ?? null)) {
+        $tags = json_decode($r['tags'], true);
+        $r['tags'] = is_array($tags) ? $tags : [];
+    } elseif (!is_array($r['tags'] ?? null)) {
+        $r['tags'] = [];
+    }
+
+    if (is_string($r['feature_badges'] ?? null)) {
+        $badges = json_decode($r['feature_badges'], true);
+        $r['feature_badges'] = is_array($badges) ? $badges : [];
+    } elseif (!is_array($r['feature_badges'] ?? null)) {
+        $r['feature_badges'] = [];
+    }
+
+    $r['tuition_usd'] = (int)($r['tuition_usd'] ?? 0);
+    $r['living_cost_usd'] = (int)($r['living_cost_usd'] ?? 0);
+    $r['qs_rank'] = (int)($r['qs_rank'] ?? 999);
+    $r['deadline_days'] = (int)($r['deadline_days'] ?? 365);
+    $r['min_gpa'] = (float)($r['min_gpa'] ?? 3.0);
+    $r['min_ielts'] = (float)($r['min_ielts'] ?? 6.5);
+    $r['work_years'] = (float)($r['work_years'] ?? 1.0);
+    return $r;
+}
+
+function store_get_destinations(string $mode): array {
+    if ($mode === 'json') {
+        return json_catalog_read('destinations');
+    }
+    return store_query_all($mode, 'SELECT * FROM destinations');
+}
+
+function store_get_programs(string $mode): array {
+    $rows = $mode === 'json'
+        ? json_catalog_read('programs')
+        : store_query_all($mode, 'SELECT * FROM programs');
+    return array_map('hydrate_program_row', $rows);
+}
+
+function store_get_program(string $mode, string $id): ?array {
+    if ($mode === 'json') {
+        foreach (store_get_programs('json') as $r) {
+            if (($r['id'] ?? '') === $id) {
+                return $r;
+            }
+        }
+        return null;
+    }
+    $rows = store_query_all($mode, 'SELECT * FROM programs WHERE id = ?', [$id]);
+    return !empty($rows) ? hydrate_program_row($rows[0]) : null;
+}
+
+function store_get_cases(string $mode): array {
+    if ($mode === 'json') {
+        return json_catalog_read('cases');
+    }
+    return store_query_all($mode, 'SELECT * FROM success_cases');
+}
+
+function store_get_case(string $mode, string $id): ?array {
+    if ($mode === 'json') {
+        foreach (json_catalog_read('cases') as $r) {
+            if (($r['id'] ?? '') === $id) {
+                return $r;
+            }
+        }
+        return null;
+    }
+    $rows = store_query_all($mode, 'SELECT * FROM success_cases WHERE id = ?', [$id]);
+    return $rows[0] ?? null;
+}
+
+function store_get_consultation(string $mode, string $code): ?array {
+    if ($mode === 'json') {
+        foreach (json_submission_read('consultations') as $r) {
+            if (($r['confirmation_code'] ?? '') === $code) {
+                return $r;
+            }
+        }
+        return null;
+    }
+    $rows = store_query_all($mode, 'SELECT * FROM consultations WHERE confirmation_code = ?', [$code]);
+    return $rows[0] ?? null;
+}
+
+function store_get_stats(string $mode): array {
+    $checklists = load_visa_checklists();
+    if ($mode === 'json') {
+        return [
+            'curated_programs' => count(json_catalog_read('programs')),
+            'published_cases' => count(json_catalog_read('cases')),
+            'live_bookings' => count(json_submission_read('consultations')),
+            'live_assessments' => count(json_submission_read('assessments')),
+            'destinations' => count(json_catalog_read('destinations')),
+            'visa_checklists' => count($checklists),
+        ];
+    }
+    return [
+        'curated_programs' => (int)(store_query_all($mode, 'SELECT COUNT(*) AS c FROM programs')[0]['c'] ?? 0),
+        'published_cases' => (int)(store_query_all($mode, 'SELECT COUNT(*) AS c FROM success_cases')[0]['c'] ?? 0),
+        'live_bookings' => (int)(store_query_all($mode, 'SELECT COUNT(*) AS c FROM consultations')[0]['c'] ?? 0),
+        'live_assessments' => (int)(store_query_all($mode, 'SELECT COUNT(*) AS c FROM assessments')[0]['c'] ?? 0),
+        'destinations' => (int)(store_query_all($mode, 'SELECT COUNT(*) AS c FROM destinations')[0]['c'] ?? 0),
+        'visa_checklists' => count($checklists),
+    ];
+}
+
+function store_insert_assessment(string $mode, array $record): void {
+    if ($mode === 'json') {
+        json_submission_append('assessments', $record);
+        return;
+    }
+    store_exec(
+        $mode,
+        'INSERT INTO assessments (
+            reference_code, source_form, full_name, email, gpa_raw,
+            english_score, study_level, target_country, test_status,
+            eligibility_score, result_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+            $record['reference_code'],
+            $record['source_form'],
+            $record['full_name'],
+            $record['email'],
+            $record['gpa_raw'],
+            $record['english_score'],
+            $record['study_level'],
+            $record['target_country'],
+            $record['test_status'],
+            (int)$record['eligibility_score'],
+            $record['result_json'],
+            $record['created_at'],
+        ]
+    );
+}
+
+function store_insert_consultation(string $mode, array $record): void {
+    if ($mode === 'json') {
+        json_submission_append('consultations', $record);
+        return;
+    }
+    store_exec(
+        $mode,
+        'INSERT INTO consultations (
+            confirmation_code, countries, intake, counseling_mode,
+            education_level, target_degree, gpa_raw, test_statuses,
+            preferred_date, preferred_time, full_name, email,
+            country_dial, phone, city, counselor_name, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+            $record['confirmation_code'],
+            $record['countries'],
+            $record['intake'],
+            $record['counseling_mode'],
+            $record['education_level'],
+            $record['target_degree'],
+            $record['gpa_raw'],
+            $record['test_statuses'],
+            $record['preferred_date'],
+            $record['preferred_time'],
+            $record['full_name'],
+            $record['email'],
+            $record['country_dial'],
+            $record['phone'],
+            $record['city'],
+            $record['counselor_name'],
+            $record['notes'],
+            $record['created_at'],
+        ]
+    );
+}
+
+function store_insert_application(string $mode, array $record): void {
+    if ($mode === 'json') {
+        json_submission_append('applications', $record);
+        return;
+    }
+    store_exec(
+        $mode,
+        'INSERT INTO applications (
+            application_ref, program_ids, program_names, full_name,
+            email, phone, gpa_raw, intake, statement_note, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+            $record['application_ref'],
+            $record['program_ids'],
+            $record['program_names'],
+            $record['full_name'],
+            $record['email'],
+            $record['phone'],
+            $record['gpa_raw'],
+            $record['intake'],
+            $record['statement_note'],
+            $record['created_at'],
+        ]
+    );
+}
+
+function store_insert_contact(string $mode, array $record): void {
+    if ($mode === 'json') {
+        json_submission_append('contact_inquiries', $record);
+        return;
+    }
+    store_exec(
+        $mode,
+        'INSERT INTO contact_inquiries (
+            ticket_ref, hub_city, category, full_name, email, phone, message, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+            $record['ticket_ref'],
+            $record['hub_city'],
+            $record['category'],
+            $record['full_name'],
+            $record['email'],
+            $record['phone'],
+            $record['message'],
+            $record['created_at'],
+        ]
+    );
+}
+
+function store_subscribe_newsletter(string $mode, string $email, string $now): bool {
+    if ($mode === 'json') {
+        foreach (json_submission_read('newsletter_subscribers') as $row) {
+            if (strtolower((string)($row['email'] ?? '')) === $email) {
+                return false;
+            }
+        }
+        json_submission_append('newsletter_subscribers', [
+            'email' => $email,
+            'subscribed_at' => $now,
+        ]);
+        return true;
+    }
+    $existing = store_query_all($mode, 'SELECT id FROM newsletter_subscribers WHERE email = ?', [$email]);
+    if (!empty($existing)) {
+        return false;
+    }
+    store_exec($mode, 'INSERT INTO newsletter_subscribers (email, subscribed_at) VALUES (?, ?)', [$email, $now]);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers & Eligibility Engine
+// ---------------------------------------------------------------------------
 
 function make_code(string $prefix): string {
     try {
@@ -188,21 +587,6 @@ function get_visa_checklist(string $countryKey): array {
         'processing_window' => '3-6 Weeks',
         'steps' => [],
     ];
-}
-
-function hydrate_program_row(array $r): array {
-    $tags = json_decode((string)($r['tags'] ?? '[]'), true);
-    $badges = json_decode((string)($r['feature_badges'] ?? '[]'), true);
-    $r['tags'] = is_array($tags) ? $tags : [];
-    $r['feature_badges'] = is_array($badges) ? $badges : [];
-    $r['tuition_usd'] = (int)($r['tuition_usd'] ?? 0);
-    $r['living_cost_usd'] = (int)($r['living_cost_usd'] ?? 0);
-    $r['qs_rank'] = (int)($r['qs_rank'] ?? 999);
-    $r['deadline_days'] = (int)($r['deadline_days'] ?? 365);
-    $r['min_gpa'] = (float)($r['min_gpa'] ?? 3.0);
-    $r['min_ielts'] = (float)($r['min_ielts'] ?? 6.5);
-    $r['work_years'] = (float)($r['work_years'] ?? 1.0);
-    return $r;
 }
 
 function parse_gpa_to_4_scale(string $gpaRaw): float {
@@ -277,7 +661,7 @@ function normalize_level_filter(string $studyLevel): string {
 }
 
 function evaluate_eligibility(
-    PDO $pdo,
+    string $mode,
     string $gpaRaw,
     string $englishScore,
     string $studyLevel,
@@ -289,39 +673,33 @@ function evaluate_eligibility(
     $countryCode = normalize_country_filter($targetCountry);
     $levelCode = normalize_level_filter($studyLevel);
 
-    $query = 'SELECT * FROM programs WHERE 1=1';
-    $params = [];
-    if ($countryCode !== 'ALL') {
-        $query .= ' AND country = ?';
-        $params[] = $countryCode;
-    }
-    if ($levelCode !== 'ALL') {
-        $query .= ' AND degree_level = ?';
-        $params[] = $levelCode;
-    }
-
-    $stmt = $pdo->prepare($query);
-    $stmt->execute($params);
-    $rows = $stmt->fetchAll();
+    $allPrograms = store_get_programs($mode);
+    $rows = array_values(array_filter($allPrograms, function (array $r) use ($countryCode, $levelCode): bool {
+        if ($countryCode !== 'ALL' && ($r['country'] ?? '') !== $countryCode) {
+            return false;
+        }
+        if ($levelCode !== 'ALL' && ($r['degree_level'] ?? '') !== $levelCode) {
+            return false;
+        }
+        return true;
+    }));
 
     if (empty($rows) && $countryCode !== 'ALL') {
-        $stmt2 = $pdo->prepare('SELECT * FROM programs WHERE country = ?');
-        $stmt2->execute([$countryCode]);
-        $rows = $stmt2->fetchAll();
+        $rows = array_values(array_filter($allPrograms, function (array $r) use ($countryCode): bool {
+            return ($r['country'] ?? '') === $countryCode;
+        }));
     }
     if (empty($rows)) {
-        $rows = $pdo->query('SELECT * FROM programs')->fetchAll();
+        $rows = $allPrograms;
     }
 
     $scored = [];
     $bonus = strpos(strtolower($testStatus), 'taken') !== false ? 4 : 0;
 
     foreach ($rows as $r) {
-        $minGpa = (float)$r['min_gpa'];
-        $minIelts = (float)$r['min_ielts'];
+        $gpaDelta = ($gpa4 - (float)$r['min_gpa']) * 24.0;
+        $engDelta = ($ielts - (float)$r['min_ielts']) * 6.0;
         $qsRank = (int)$r['qs_rank'];
-        $gpaDelta = ($gpa4 - $minGpa) * 24.0;
-        $engDelta = ($ielts - $minIelts) * 6.0;
         $selectivityPenalty = $qsRank <= 10 ? 12 : ($qsRank <= 30 ? 6 : 0);
         $base = 78.0 + $gpaDelta + $engDelta + $bonus - $selectivityPenalty;
         $prob = (int)max(38, min(96, round($base)));
@@ -462,9 +840,6 @@ function pdf_escape(string $text): string {
             $ascii .= $text[$i];
         } elseif ($ord < 128) {
             $ascii .= ' ';
-        } else {
-            // Skip remaining UTF-8 continuation/leading bytes cleanly after replacement map
-            $ascii .= '';
         }
     }
     return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $ascii);
@@ -690,49 +1065,29 @@ try {
         }
     }
     $path = '/' . trim((string)$rawRoute, '/');
-
-    if ($method === 'GET' && $path === '/health') {
-        $dbFile = __DIR__ . '/data/opengate.db';
-        $dbOk = false;
-        $dbError = null;
-        try {
-            $testPdo = get_db();
-            $dbOk = (int)$testPdo->query('SELECT COUNT(*) FROM programs')->fetchColumn() > 0;
-        } catch (Throwable $e) {
-            $dbError = $e->getMessage();
-        }
-        send_json(200, [
-            'status' => $dbOk ? 'ok' : 'degraded',
-            'service' => 'opengate.edu',
-            'runtime' => 'php',
-            'php' => PHP_VERSION,
-            'pdo_sqlite' => extension_loaded('pdo_sqlite'),
-            'db_exists' => is_file($dbFile),
-            'db_writable' => is_writable($dbFile),
-            'db_ok' => $dbOk,
-            'db_error' => $dbError,
-        ]);
-    }
-
-    $pdo = get_db();
+    $mode = detect_storage_mode();
 
     if ($method === 'GET') {
-
-        if ($path === '/stats') {
-            $checklists = load_visa_checklists();
+        if ($path === '/health') {
+            $stats = store_get_stats($mode);
             send_json(200, [
-                'curated_programs' => (int)$pdo->query('SELECT COUNT(*) FROM programs')->fetchColumn(),
-                'published_cases' => (int)$pdo->query('SELECT COUNT(*) FROM success_cases')->fetchColumn(),
-                'live_bookings' => (int)$pdo->query('SELECT COUNT(*) FROM consultations')->fetchColumn(),
-                'live_assessments' => (int)$pdo->query('SELECT COUNT(*) FROM assessments')->fetchColumn(),
-                'destinations' => (int)$pdo->query('SELECT COUNT(*) FROM destinations')->fetchColumn(),
-                'visa_checklists' => count($checklists),
+                'status' => ($stats['curated_programs'] ?? 0) > 0 ? 'ok' : 'degraded',
+                'service' => 'opengate.edu',
+                'runtime' => 'php',
+                'storage_mode' => $mode,
+                'php' => PHP_VERSION,
+                'curated_programs' => $stats['curated_programs'],
+                'published_cases' => $stats['published_cases'],
+                'writable' => is_writable(__DIR__ . '/data'),
             ]);
         }
 
+        if ($path === '/stats') {
+            send_json(200, store_get_stats($mode));
+        }
+
         if ($path === '/destinations') {
-            $rows = $pdo->query('SELECT * FROM destinations')->fetchAll();
-            send_json(200, ['destinations' => $rows]);
+            send_json(200, ['destinations' => store_get_destinations($mode)]);
         }
 
         if ($path === '/programs') {
@@ -752,12 +1107,10 @@ try {
             }, explode(',', $tagsRaw))));
             $sortBy = strtolower(trim((string)($_GET['sort'] ?? 'rank')));
 
-            $rows = $pdo->query('SELECT * FROM programs')->fetchAll();
+            $rows = store_get_programs($mode);
             $filtered = [];
 
             foreach ($rows as $r) {
-                $r = hydrate_program_row($r);
-
                 if (!empty($countries) && !in_array(strtolower($r['country']), $countries, true)) {
                     continue;
                 }
@@ -829,13 +1182,11 @@ try {
 
         if (strpos($path, '/programs/') === 0) {
             $progId = urldecode(substr($path, strlen('/programs/')));
-            $stmt = $pdo->prepare('SELECT * FROM programs WHERE id = ?');
-            $stmt->execute([$progId]);
-            $row = $stmt->fetch();
-            if (!$row) {
+            $row = store_get_program($mode, $progId);
+            if ($row === null) {
                 send_json(404, ['error' => 'Program not found']);
             }
-            send_json(200, ['program' => hydrate_program_row($row)]);
+            send_json(200, ['program' => $row]);
         }
 
         if ($path === '/cases') {
@@ -843,39 +1194,29 @@ try {
             $deg = strtolower(trim((string)($_GET['degree'] ?? 'all')));
             $q = strtolower(trim((string)($_GET['q'] ?? '')));
 
-            $sql = 'SELECT * FROM success_cases WHERE 1=1';
-            $params = [];
-            if ($dest !== '' && $dest !== 'all') {
-                $sql .= ' AND LOWER(destination) = ?';
-                $params[] = $dest;
-            }
-            if ($deg !== '' && $deg !== 'all') {
-                $sql .= ' AND LOWER(degree_level) = ?';
-                $params[] = $deg;
-            }
-
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($params);
-            $rows = $stmt->fetchAll();
-
-            if ($q !== '') {
-                $rows = array_values(array_filter($rows, function (array $r) use ($q): bool {
+            $rows = array_values(array_filter(store_get_cases($mode), function (array $r) use ($dest, $deg, $q): bool {
+                if ($dest !== '' && $dest !== 'all' && strtolower((string)($r['destination'] ?? '')) !== $dest) {
+                    return false;
+                }
+                if ($deg !== '' && $deg !== 'all' && strtolower((string)($r['degree_level'] ?? '')) !== $deg) {
+                    return false;
+                }
+                if ($q !== '') {
                     return strpos(strtolower($r['student_name']), $q) !== false
                         || strpos(strtolower($r['university']), $q) !== false
                         || strpos(strtolower($r['degree_name']), $q) !== false
                         || strpos(strtolower($r['quote']), $q) !== false;
-                }));
-            }
+                }
+                return true;
+            }));
 
             send_json(200, ['cases' => $rows]);
         }
 
         if (preg_match('#^/cases/([^/]+)/pdf$#', $path, $m)) {
             $caseId = urldecode($m[1]);
-            $stmt = $pdo->prepare('SELECT * FROM success_cases WHERE id = ?');
-            $stmt->execute([$caseId]);
-            $c = $stmt->fetch();
-            if (!$c) {
+            $c = store_get_case($mode, $caseId);
+            if ($c === null) {
                 send_json(404, ['error' => 'Case study not found']);
             }
 
@@ -919,10 +1260,8 @@ try {
 
         if (strpos($path, '/cases/') === 0) {
             $caseId = urldecode(substr($path, strlen('/cases/')));
-            $stmt = $pdo->prepare('SELECT * FROM success_cases WHERE id = ?');
-            $stmt->execute([$caseId]);
-            $row = $stmt->fetch();
-            if (!$row) {
+            $row = store_get_case($mode, $caseId);
+            if ($row === null) {
                 send_json(404, ['error' => 'Case study not found']);
             }
             send_json(200, ['case' => $row]);
@@ -956,10 +1295,8 @@ try {
 
         if (preg_match('#^/consultations/([^/]+)/ics$#', $path, $m)) {
             $code = urldecode($m[1]);
-            $stmt = $pdo->prepare('SELECT * FROM consultations WHERE confirmation_code = ?');
-            $stmt->execute([$code]);
-            $row = $stmt->fetch();
-            if (!$row) {
+            $row = store_get_consultation($mode, $code);
+            if ($row === null) {
                 send_json(404, ['error' => 'Consultation not found']);
             }
             $ics = build_consultation_ics($row);
@@ -968,10 +1305,8 @@ try {
 
         if (strpos($path, '/consultations/') === 0) {
             $code = urldecode(substr($path, strlen('/consultations/')));
-            $stmt = $pdo->prepare('SELECT * FROM consultations WHERE confirmation_code = ?');
-            $stmt->execute([$code]);
-            $row = $stmt->fetch();
-            if (!$row) {
+            $row = store_get_consultation($mode, $code);
+            if ($row === null) {
                 send_json(404, ['error' => 'Consultation not found']);
             }
             send_json(200, ['consultation' => $row]);
@@ -1004,29 +1339,22 @@ try {
                 send_json(400, ['error' => 'Full name and valid email address are required.']);
             }
 
-            $report = evaluate_eligibility($pdo, $gpaRaw, $englishScore, $studyLevel, $targetCountry, $testStatus);
+            $report = evaluate_eligibility($mode, $gpaRaw, $englishScore, $studyLevel, $targetCountry, $testStatus);
             $ref = make_code('OPG-AUD');
 
-            $stmt = $pdo->prepare('
-                INSERT INTO assessments (
-                    reference_code, source_form, full_name, email, gpa_raw,
-                    english_score, study_level, target_country, test_status,
-                    eligibility_score, result_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ');
-            $stmt->execute([
-                $ref,
-                $sourceForm,
-                $fullName,
-                $email !== '' ? $email : 'anonymous@diagnostic.local',
-                $gpaRaw,
-                $englishScore,
-                $studyLevel,
-                $targetCountry,
-                $testStatus,
-                $report['eligibility_score'],
-                json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                utc_now(),
+            store_insert_assessment($mode, [
+                'reference_code' => $ref,
+                'source_form' => $sourceForm,
+                'full_name' => $fullName,
+                'email' => $email !== '' ? $email : 'anonymous@diagnostic.local',
+                'gpa_raw' => $gpaRaw,
+                'english_score' => $englishScore,
+                'study_level' => $studyLevel,
+                'target_country' => $targetCountry,
+                'test_status' => $testStatus,
+                'eligibility_score' => $report['eligibility_score'],
+                'result_json' => json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'created_at' => utc_now(),
             ]);
 
             send_json(201, [
@@ -1056,39 +1384,29 @@ try {
 
             $counselorName = trim((string)($data['counselor_name'] ?? '')) ?: 'First Available Advisor';
             $code = make_code('OPG');
-            $createdAt = utc_now();
-
             $preferredDate = trim((string)($data['preferred_date'] ?? 'TODAY • MAY 15'));
             $preferredTime = trim((string)($data['preferred_time'] ?? '03:30 PM'));
             $counselingMode = trim((string)($data['counseling_mode'] ?? 'Virtual (Zoom / Google Meet)'));
 
-            $stmt = $pdo->prepare('
-                INSERT INTO consultations (
-                    confirmation_code, countries, intake, counseling_mode,
-                    education_level, target_degree, gpa_raw, test_statuses,
-                    preferred_date, preferred_time, full_name, email,
-                    country_dial, phone, city, counselor_name, notes, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ');
-            $stmt->execute([
-                $code,
-                $countriesStr ?: 'Italy',
-                trim((string)($data['intake'] ?? 'Fall 2027')),
-                $counselingMode,
-                trim((string)($data['education_level'] ?? 'Undergraduate Degree')),
-                trim((string)($data['target_degree'] ?? 'Masters')),
-                trim((string)($data['gpa_raw'] ?? 'Pending')),
-                $testsStr ?: 'None Yet',
-                $preferredDate,
-                $preferredTime,
-                $fullName,
-                $email,
-                trim((string)($data['country_dial'] ?? '+1')),
-                $phone,
-                trim((string)($data['city'] ?? '')),
-                $counselorName,
-                trim((string)($data['notes'] ?? '')),
-                $createdAt,
+            store_insert_consultation($mode, [
+                'confirmation_code' => $code,
+                'countries' => $countriesStr ?: 'Italy',
+                'intake' => trim((string)($data['intake'] ?? 'Fall 2027')),
+                'counseling_mode' => $counselingMode,
+                'education_level' => trim((string)($data['education_level'] ?? 'Undergraduate Degree')),
+                'target_degree' => trim((string)($data['target_degree'] ?? 'Masters')),
+                'gpa_raw' => trim((string)($data['gpa_raw'] ?? 'Pending')),
+                'test_statuses' => $testsStr ?: 'None Yet',
+                'preferred_date' => $preferredDate,
+                'preferred_time' => $preferredTime,
+                'full_name' => $fullName,
+                'email' => $email,
+                'country_dial' => trim((string)($data['country_dial'] ?? '+1')),
+                'phone' => $phone,
+                'city' => trim((string)($data['city'] ?? '')),
+                'counselor_name' => $counselorName,
+                'notes' => trim((string)($data['notes'] ?? '')),
+                'created_at' => utc_now(),
             ]);
 
             send_json(201, [
@@ -1114,23 +1432,17 @@ try {
             }
 
             $ref = make_code('OPG-APP');
-            $stmt = $pdo->prepare('
-                INSERT INTO applications (
-                    application_ref, program_ids, program_names, full_name,
-                    email, phone, gpa_raw, intake, statement_note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ');
-            $stmt->execute([
-                $ref,
-                json_encode($programIds, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                json_encode($programNames, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                $fullName,
-                $email,
-                $phone,
-                trim((string)($data['gpa_raw'] ?? '')),
-                trim((string)($data['intake'] ?? 'Fall 2027')),
-                trim((string)($data['statement_note'] ?? '')),
-                utc_now(),
+            store_insert_application($mode, [
+                'application_ref' => $ref,
+                'program_ids' => json_encode($programIds, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'program_names' => json_encode($programNames, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'full_name' => $fullName,
+                'email' => $email,
+                'phone' => $phone,
+                'gpa_raw' => trim((string)($data['gpa_raw'] ?? '')),
+                'intake' => trim((string)($data['intake'] ?? 'Fall 2027')),
+                'statement_note' => trim((string)($data['statement_note'] ?? '')),
+                'created_at' => utc_now(),
             ]);
 
             send_json(201, [
@@ -1149,20 +1461,15 @@ try {
 
             $ticketRef = make_code('OPG-TKT');
             $hubCity = trim((string)($data['hub_city'] ?? 'Palermo'));
-            $stmt = $pdo->prepare('
-                INSERT INTO contact_inquiries (
-                    ticket_ref, hub_city, category, full_name, email, phone, message, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ');
-            $stmt->execute([
-                $ticketRef,
-                $hubCity,
-                trim((string)($data['category'] ?? 'Admissions Inquiry')),
-                $fullName,
-                $email,
-                trim((string)($data['phone'] ?? '')),
-                $message,
-                utc_now(),
+            store_insert_contact($mode, [
+                'ticket_ref' => $ticketRef,
+                'hub_city' => $hubCity,
+                'category' => trim((string)($data['category'] ?? 'Admissions Inquiry')),
+                'full_name' => $fullName,
+                'email' => $email,
+                'phone' => trim((string)($data['phone'] ?? '')),
+                'message' => $message,
+                'created_at' => utc_now(),
             ]);
 
             send_json(201, [
@@ -1178,17 +1485,13 @@ try {
                 send_json(400, ['error' => 'Please provide a valid email address.']);
             }
 
-            $stmt = $pdo->prepare('SELECT id FROM newsletter_subscribers WHERE email = ?');
-            $stmt->execute([$email]);
-            if ($stmt->fetch()) {
+            $created = store_subscribe_newsletter($mode, $email, utc_now());
+            if (!$created) {
                 send_json(200, [
                     'status' => 'already_subscribed',
                     'message' => 'This email is already subscribed (info@opengateoverseas.it).',
                 ]);
             }
-
-            $ins = $pdo->prepare('INSERT INTO newsletter_subscribers (email, subscribed_at) VALUES (?, ?)');
-            $ins->execute([$email, utc_now()]);
 
             send_json(201, [
                 'status' => 'subscribed',
