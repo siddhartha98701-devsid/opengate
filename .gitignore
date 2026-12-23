@@ -3,6 +3,7 @@ __pycache__/
 *$py.class
 data/*.db
 data/*.db-*
+public/data/submissions/
 .DS_Store
 *.log
 .env

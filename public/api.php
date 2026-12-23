@@ -529,6 +529,353 @@ function store_subscribe_newsletter(string $mode, string $email, string $now): b
     return true;
 }
 
+function store_get_all_submissions(string $mode): array {
+    $tables = ['consultations', 'assessments', 'applications', 'contact_inquiries', 'newsletter_subscribers'];
+    $out = [];
+    foreach ($tables as $t) {
+        if ($mode === 'json') {
+            $rows = json_submission_read($t);
+            $out[$t] = array_reverse($rows);
+        } else {
+            $out[$t] = store_query_all($mode, "SELECT * FROM {$t} ORDER BY id DESC LIMIT 500");
+        }
+    }
+    return $out;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Security, Signed Cookie Sessions & Rate Limiting
+// ---------------------------------------------------------------------------
+
+function admin_config_path(): string {
+    return json_submissions_dir() . '/.admin.json';
+}
+
+function admin_ratelimit_path(): string {
+    return json_submissions_dir() . '/.admin-ratelimit.json';
+}
+
+function load_admin_config(): array {
+    $defaults = [
+        'password_hash' => '',
+        'hmac_secret' => '',
+        'notify_email' => 'info@opengateoverseas.it',
+        'notify_enabled' => true,
+        'smtp_enabled' => false,
+        'smtp_host' => 'smtp.ionos.it',
+        'smtp_port' => 465,
+        'smtp_user' => 'info@opengateoverseas.it',
+        'smtp_pass' => '',
+        'created_at' => '',
+    ];
+    $path = admin_config_path();
+    if (!is_file($path)) {
+        return $defaults;
+    }
+    $raw = file_get_contents($path);
+    if ($raw === false || trim($raw) === '') {
+        return $defaults;
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? array_merge($defaults, $decoded) : $defaults;
+}
+
+function save_admin_config(array $cfg): void {
+    $path = admin_config_path();
+    $fp = fopen($path, 'c+');
+    if ($fp === false) {
+        throw new RuntimeException('Unable to save admin configuration');
+    }
+    try {
+        flock($fp, LOCK_EX);
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    } finally {
+        fclose($fp);
+    }
+    @chmod($path, 0600);
+}
+
+function is_https_request(): bool {
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+        return true;
+    }
+    return ((int)($_SERVER['SERVER_PORT'] ?? 80)) === 443;
+}
+
+function set_admin_cookie(string $token, int $expiresAt): void {
+    setcookie('og_admin_session', $token, [
+        'expires' => $expiresAt,
+        'path' => '/',
+        'secure' => is_https_request(),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+}
+
+function issue_admin_cookie(array $cfg): void {
+    $exp = time() + 43200; // 12 hours
+    $payload = base64_encode((string)json_encode(['exp' => $exp, 'v' => 1]));
+    $sig = hash_hmac('sha256', $payload, (string)$cfg['hmac_secret']);
+    set_admin_cookie($payload . '.' . $sig, $exp);
+}
+
+function is_admin_authenticated(array $cfg): bool {
+    if (empty($cfg['password_hash']) || empty($cfg['hmac_secret'])) {
+        return false;
+    }
+    $raw = (string)($_COOKIE['og_admin_session'] ?? '');
+    if ($raw === '' || strpos($raw, '.') === false) {
+        return false;
+    }
+    $parts = explode('.', $raw, 2);
+    if (count($parts) !== 2) {
+        return false;
+    }
+    [$payloadB64, $sig] = $parts;
+    $expected = hash_hmac('sha256', $payloadB64, (string)$cfg['hmac_secret']);
+    if (!hash_equals($expected, $sig)) {
+        return false;
+    }
+    $decoded = json_decode((string)base64_decode($payloadB64, true), true);
+    if (!is_array($decoded) || (int)($decoded['exp'] ?? 0) < time()) {
+        return false;
+    }
+    return true;
+}
+
+function check_and_record_login_attempt(bool $recordFailure = false, bool $clear = false): bool {
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $path = admin_ratelimit_path();
+    $now = time();
+    $window = 900; // 15 minutes
+    $maxTries = 8;
+
+    $fp = fopen($path, 'c+');
+    if ($fp === false) {
+        return true;
+    }
+    try {
+        flock($fp, LOCK_EX);
+        $stat = fstat($fp);
+        $size = is_array($stat) ? (int)$stat['size'] : 0;
+        rewind($fp);
+        $raw = $size > 0 ? fread($fp, $size) : '';
+        $data = ($raw !== false && trim($raw) !== '') ? json_decode($raw, true) : [];
+        if (!is_array($data)) {
+            $data = [];
+        }
+
+        $entries = array_values(array_filter((array)($data[$ip] ?? []), function ($ts) use ($now, $window): bool {
+            return (int)$ts > ($now - $window);
+        }));
+
+        if ($clear) {
+            unset($data[$ip]);
+        } else {
+            if (count($entries) >= $maxTries) {
+                $data[$ip] = $entries;
+                rewind($fp);
+                ftruncate($fp, 0);
+                fwrite($fp, json_encode($data));
+                flock($fp, LOCK_UN);
+                return false;
+            }
+            if ($recordFailure) {
+                $entries[] = $now;
+            }
+            $data[$ip] = $entries;
+        }
+
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode($data));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        return true;
+    } finally {
+        fclose($fp);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Email Notification Dispatcher (IONOS PHP mail() + Optional SSL SMTP)
+// ---------------------------------------------------------------------------
+
+function clean_header_value(string $val): string {
+    return trim(str_replace(["\r", "\n", "\0"], '', $val));
+}
+
+function log_mail_event(string $to, string $subject, string $transport, bool $ok, string $detail = ''): void {
+    try {
+        $path = json_submissions_dir() . '/mail_log.json';
+        $fp = fopen($path, 'c+');
+        if ($fp === false) {
+            return;
+        }
+        flock($fp, LOCK_EX);
+        $stat = fstat($fp);
+        $size = is_array($stat) ? (int)$stat['size'] : 0;
+        rewind($fp);
+        $raw = $size > 0 ? fread($fp, $size) : '';
+        $rows = ($raw !== false && trim($raw) !== '') ? json_decode($raw, true) : [];
+        if (!is_array($rows)) {
+            $rows = [];
+        }
+        array_unshift($rows, [
+            'timestamp' => utc_now(),
+            'to' => $to,
+            'subject' => $subject,
+            'transport' => $transport,
+            'status' => $ok ? 'sent' : 'failed',
+            'detail' => $detail,
+        ]);
+        $rows = array_slice($rows, 0, 50);
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    } catch (Throwable $e) {
+        // Never allow logging failure to interrupt API requests
+    }
+}
+
+function read_mail_log(): array {
+    return json_submission_read('mail_log');
+}
+
+function smtp_read_response($sock): string {
+    $resp = '';
+    while (($line = fgets($sock, 515)) !== false) {
+        $resp .= $line;
+        if (isset($line[3]) && $line[3] === ' ') {
+            break;
+        }
+    }
+    return $resp;
+}
+
+function smtp_command($sock, string $cmd, array $expectedCodes): string {
+    fwrite($sock, $cmd . "\r\n");
+    $resp = smtp_read_response($sock);
+    $code = (int)substr($resp, 0, 3);
+    if (!in_array($code, $expectedCodes, true)) {
+        throw new RuntimeException('SMTP error: ' . trim($resp));
+    }
+    return $resp;
+}
+
+function smtp_send_ssl(array $cfg, string $to, string $subject, string $body, string $replyTo = ''): void {
+    $host = trim((string)($cfg['smtp_host'] ?? 'smtp.ionos.it'));
+    $port = (int)($cfg['smtp_port'] ?? 465);
+    $user = trim((string)($cfg['smtp_user'] ?? 'info@opengateoverseas.it'));
+    $pass = (string)($cfg['smtp_pass'] ?? '');
+    if ($host === '' || $user === '' || $pass === '') {
+        throw new RuntimeException('SMTP host, username, and password are required');
+    }
+
+    $scheme = ($port === 587) ? 'tcp://' : 'ssl://';
+    $sock = @stream_socket_client($scheme . $host . ':' . $port, $errno, $errstr, 12);
+    if (!$sock) {
+        throw new RuntimeException("SMTP connect failed ({$errno}): {$errstr}");
+    }
+    stream_set_timeout($sock, 12);
+
+    try {
+        $greet = smtp_read_response($sock);
+        if ((int)substr($greet, 0, 3) !== 220) {
+            throw new RuntimeException('SMTP greeting failed: ' . trim($greet));
+        }
+        $serverName = clean_header_value((string)($_SERVER['HTTP_HOST'] ?? 'opengateoverseas.it')) ?: 'opengateoverseas.it';
+        smtp_command($sock, "EHLO {$serverName}", [250]);
+
+        if ($port === 587) {
+            smtp_command($sock, 'STARTTLS', [220]);
+            if (!@stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                throw new RuntimeException('STARTTLS negotiation failed');
+            }
+            smtp_command($sock, "EHLO {$serverName}", [250]);
+        }
+
+        smtp_command($sock, 'AUTH LOGIN', [334]);
+        smtp_command($sock, base64_encode($user), [334]);
+        smtp_command($sock, base64_encode($pass), [235]);
+        smtp_command($sock, 'MAIL FROM:<' . clean_header_value($user) . '>', [250]);
+        smtp_command($sock, 'RCPT TO:<' . clean_header_value($to) . '>', [250, 251]);
+        smtp_command($sock, 'DATA', [354]);
+
+        $safeSubject = '=?UTF-8?B?' . base64_encode(clean_header_value($subject)) . '?=';
+        $headers = [
+            'From: OpenGate Overseas Portal <' . clean_header_value($user) . '>',
+            'To: <' . clean_header_value($to) . '>',
+            'Subject: ' . $safeSubject,
+            'Date: ' . date('r'),
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: 8bit',
+        ];
+        if ($replyTo !== '' && is_valid_email($replyTo)) {
+            $headers[] = 'Reply-To: <' . clean_header_value($replyTo) . '>';
+        }
+        $normalizedBody = str_replace(["\r\n", "\r"], "\n", $body);
+        $normalizedBody = preg_replace('/^\./m', '..', $normalizedBody);
+        $msg = implode("\r\n", $headers) . "\r\n\r\n" . str_replace("\n", "\r\n", (string)$normalizedBody) . "\r\n.";
+        smtp_command($sock, $msg, [250]);
+        @fwrite($sock, "QUIT\r\n");
+    } finally {
+        fclose($sock);
+    }
+}
+
+function dispatch_lead_notification(string $subject, string $body, string $replyTo = ''): array {
+    $cfg = load_admin_config();
+    if (empty($cfg['notify_enabled'])) {
+        return ['sent' => false, 'detail' => 'Notifications disabled'];
+    }
+    $to = clean_header_value((string)($cfg['notify_email'] ?? 'info@opengateoverseas.it'));
+    if (!is_valid_email($to)) {
+        return ['sent' => false, 'detail' => 'Invalid notification email'];
+    }
+
+    $cleanSubject = clean_header_value($subject);
+    if (!empty($cfg['smtp_enabled']) && !empty($cfg['smtp_pass'])) {
+        try {
+            smtp_send_ssl($cfg, $to, $cleanSubject, $body, $replyTo);
+            log_mail_event($to, $cleanSubject, 'smtp', true, 'Delivered via SMTP');
+            return ['sent' => true, 'detail' => 'Delivered via authenticated SMTP'];
+        } catch (Throwable $e) {
+            log_mail_event($to, $cleanSubject, 'smtp', false, $e->getMessage());
+            // Fall through to native PHP mail()
+        }
+    }
+
+    $sender = is_valid_email((string)($cfg['smtp_user'] ?? ''))
+        ? clean_header_value((string)$cfg['smtp_user'])
+        : 'info@opengateoverseas.it';
+    $headers = [
+        "From: OpenGate Overseas Portal <{$sender}>",
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'X-Mailer: OpenGatePortal/1.0',
+    ];
+    if ($replyTo !== '' && is_valid_email($replyTo)) {
+        $headers[] = 'Reply-To: ' . clean_header_value($replyTo);
+    }
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($cleanSubject) . '?=';
+    $ok = @mail($to, $encodedSubject, $body, implode("\r\n", $headers), "-f{$sender}");
+    $detail = $ok ? "Dispatched via PHP mail() (-f{$sender})" : 'PHP mail() returned false';
+    log_mail_event($to, $cleanSubject, 'php_mail', (bool)$ok, $detail);
+    return ['sent' => (bool)$ok, 'detail' => $detail];
+}
+
 // ---------------------------------------------------------------------------
 // Helpers & Eligibility Engine
 // ---------------------------------------------------------------------------
@@ -1312,6 +1659,41 @@ try {
             send_json(200, ['consultation' => $row]);
         }
 
+        if ($path === '/admin/session') {
+            $cfg = load_admin_config();
+            $setupRequired = empty($cfg['password_hash']);
+            $authed = !$setupRequired && is_admin_authenticated($cfg);
+            if (!$authed) {
+                send_json(200, [
+                    'authenticated' => false,
+                    'setup_required' => $setupRequired,
+                ]);
+            }
+            send_json(200, [
+                'authenticated' => true,
+                'setup_required' => false,
+                'notify_email' => $cfg['notify_email'],
+                'notify_enabled' => (bool)$cfg['notify_enabled'],
+                'smtp_enabled' => (bool)$cfg['smtp_enabled'],
+                'smtp_host' => $cfg['smtp_host'],
+                'smtp_port' => (int)$cfg['smtp_port'],
+                'smtp_user' => $cfg['smtp_user'],
+                'has_smtp_pass' => !empty($cfg['smtp_pass']),
+                'storage_mode' => $mode,
+            ]);
+        }
+
+        if ($path === '/admin/leads') {
+            $cfg = load_admin_config();
+            if (!is_admin_authenticated($cfg)) {
+                send_json(401, ['error' => 'Authentication required']);
+            }
+            $data = store_get_all_submissions($mode);
+            $data['mail_log'] = read_mail_log();
+            $data['storage_mode'] = $mode;
+            send_json(200, $data);
+        }
+
         send_json(404, ['error' => 'Endpoint not found']);
     }
 
@@ -1357,6 +1739,23 @@ try {
                 'created_at' => utc_now(),
             ]);
 
+            if ($sourceForm === 'quick_appraisal' || ($email !== '' && $email !== 'anonymous@diagnostic.local')) {
+                dispatch_lead_notification(
+                    "[OpenGate Appraisal] {$ref} — {$fullName} ({$targetCountry})",
+                    "New Profile Appraisal submitted on OpenGate Overseas:\n\n"
+                    . "Reference: {$ref}\n"
+                    . "Form: {$sourceForm}\n"
+                    . "Student: {$fullName}\n"
+                    . "Email: {$email}\n"
+                    . "Target Country: {$targetCountry} ({$studyLevel})\n"
+                    . "GPA / Score: {$gpaRaw} | English: {$englishScore} | Test: {$testStatus}\n"
+                    . "Eligibility Index: {$report['eligibility_score']}/100\n"
+                    . "Scholarship Band: {$report['scholarship_band']}\n\n"
+                    . "View all leads at: https://opengateoverseas.it/admin\n",
+                    $email
+                );
+            }
+
             send_json(201, [
                 'reference_code' => $ref,
                 'full_name' => $fullName,
@@ -1387,27 +1786,53 @@ try {
             $preferredDate = trim((string)($data['preferred_date'] ?? 'TODAY • MAY 15'));
             $preferredTime = trim((string)($data['preferred_time'] ?? '03:30 PM'));
             $counselingMode = trim((string)($data['counseling_mode'] ?? 'Virtual (Zoom / Google Meet)'));
+            $intakeVal = trim((string)($data['intake'] ?? 'Fall 2027'));
+            $eduLevel = trim((string)($data['education_level'] ?? 'Undergraduate Degree'));
+            $targetDegree = trim((string)($data['target_degree'] ?? 'Masters'));
+            $gpaRawVal = trim((string)($data['gpa_raw'] ?? 'Pending'));
+            $dial = trim((string)($data['country_dial'] ?? '+1'));
+            $cityVal = trim((string)($data['city'] ?? ''));
+            $notesVal = trim((string)($data['notes'] ?? ''));
 
             store_insert_consultation($mode, [
                 'confirmation_code' => $code,
                 'countries' => $countriesStr ?: 'Italy',
-                'intake' => trim((string)($data['intake'] ?? 'Fall 2027')),
+                'intake' => $intakeVal,
                 'counseling_mode' => $counselingMode,
-                'education_level' => trim((string)($data['education_level'] ?? 'Undergraduate Degree')),
-                'target_degree' => trim((string)($data['target_degree'] ?? 'Masters')),
-                'gpa_raw' => trim((string)($data['gpa_raw'] ?? 'Pending')),
+                'education_level' => $eduLevel,
+                'target_degree' => $targetDegree,
+                'gpa_raw' => $gpaRawVal,
                 'test_statuses' => $testsStr ?: 'None Yet',
                 'preferred_date' => $preferredDate,
                 'preferred_time' => $preferredTime,
                 'full_name' => $fullName,
                 'email' => $email,
-                'country_dial' => trim((string)($data['country_dial'] ?? '+1')),
+                'country_dial' => $dial,
                 'phone' => $phone,
-                'city' => trim((string)($data['city'] ?? '')),
+                'city' => $cityVal,
                 'counselor_name' => $counselorName,
-                'notes' => trim((string)($data['notes'] ?? '')),
+                'notes' => $notesVal,
                 'created_at' => utc_now(),
             ]);
+
+            dispatch_lead_notification(
+                "[OpenGate Booking] {$code} — {$fullName} ({$countriesStr})",
+                "New 1-on-1 Consultation Booking confirmed:\n\n"
+                . "Confirmation Code: {$code}\n"
+                . "Student: {$fullName}\n"
+                . "Email: {$email}\n"
+                . "Phone: {$dial} {$phone}\n"
+                . "City: {$cityVal}\n"
+                . "Slot: {$preferredDate} at {$preferredTime}\n"
+                . "Format: {$counselingMode}\n"
+                . "Advisor: {$counselorName}\n"
+                . "Targets: " . ($countriesStr ?: 'Italy') . " | Intake: {$intakeVal}\n"
+                . "Academics: {$eduLevel} -> {$targetDegree} | GPA: {$gpaRawVal} | Tests: " . ($testsStr ?: 'None Yet') . "\n"
+                . "Notes: {$notesVal}\n\n"
+                . "Calendar Invite: https://opengateoverseas.it/api/consultations/{$code}/ics\n"
+                . "View all leads at: https://opengateoverseas.it/admin\n",
+                $email
+            );
 
             send_json(201, [
                 'confirmation_code' => $code,
@@ -1432,6 +1857,10 @@ try {
             }
 
             $ref = make_code('OPG-APP');
+            $gpaRawApp = trim((string)($data['gpa_raw'] ?? ''));
+            $intakeApp = trim((string)($data['intake'] ?? 'Fall 2027'));
+            $statementApp = trim((string)($data['statement_note'] ?? ''));
+
             store_insert_application($mode, [
                 'application_ref' => $ref,
                 'program_ids' => json_encode($programIds, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -1439,11 +1868,26 @@ try {
                 'full_name' => $fullName,
                 'email' => $email,
                 'phone' => $phone,
-                'gpa_raw' => trim((string)($data['gpa_raw'] ?? '')),
-                'intake' => trim((string)($data['intake'] ?? 'Fall 2027')),
-                'statement_note' => trim((string)($data['statement_note'] ?? '')),
+                'gpa_raw' => $gpaRawApp,
+                'intake' => $intakeApp,
+                'statement_note' => $statementApp,
                 'created_at' => utc_now(),
             ]);
+
+            $progList = !empty($programNames) ? implode(', ', $programNames) : implode(', ', $programIds);
+            dispatch_lead_notification(
+                "[OpenGate Application] {$ref} — {$fullName}",
+                "New Direct Program Application submitted:\n\n"
+                . "Reference: {$ref}\n"
+                . "Applicant: {$fullName}\n"
+                . "Email: {$email}\n"
+                . "Phone: {$phone}\n"
+                . "Intake: {$intakeApp} | GPA: {$gpaRawApp}\n"
+                . "Selected Programs: {$progList}\n"
+                . "Note: {$statementApp}\n\n"
+                . "View all leads at: https://opengateoverseas.it/admin\n",
+                $email
+            );
 
             send_json(201, [
                 'application_ref' => $ref,
@@ -1461,16 +1905,32 @@ try {
 
             $ticketRef = make_code('OPG-TKT');
             $hubCity = trim((string)($data['hub_city'] ?? 'Palermo'));
+            $category = trim((string)($data['category'] ?? 'Admissions Inquiry'));
+            $phoneContact = trim((string)($data['phone'] ?? ''));
+
             store_insert_contact($mode, [
                 'ticket_ref' => $ticketRef,
                 'hub_city' => $hubCity,
-                'category' => trim((string)($data['category'] ?? 'Admissions Inquiry')),
+                'category' => $category,
                 'full_name' => $fullName,
                 'email' => $email,
-                'phone' => trim((string)($data['phone'] ?? '')),
+                'phone' => $phoneContact,
                 'message' => $message,
                 'created_at' => utc_now(),
             ]);
+
+            dispatch_lead_notification(
+                "[OpenGate Inquiry - {$hubCity}] {$ticketRef} — {$fullName}",
+                "New Contact Dispatch Ticket:\n\n"
+                . "Ticket: {$ticketRef}\n"
+                . "Desk / Hub: {$hubCity} | Category: {$category}\n"
+                . "Name: {$fullName}\n"
+                . "Email: {$email}\n"
+                . "Phone: {$phoneContact}\n\n"
+                . "Message:\n{$message}\n\n"
+                . "View all leads at: https://opengateoverseas.it/admin\n",
+                $email
+            );
 
             send_json(201, [
                 'ticket_ref' => $ticketRef,
@@ -1493,10 +1953,118 @@ try {
                 ]);
             }
 
+            dispatch_lead_notification(
+                "[OpenGate Newsletter] New subscriber: {$email}",
+                "A new subscriber joined the OpenGate Overseas digest:\n\nEmail: {$email}\nSubscribed At: " . utc_now() . "\n",
+                $email
+            );
+
             send_json(201, [
                 'status' => 'subscribed',
                 'message' => 'Subscription logged for info@opengateoverseas.it.',
             ]);
+        }
+
+        if ($path === '/admin/setup') {
+            $cfg = load_admin_config();
+            if (!empty($cfg['password_hash'])) {
+                send_json(403, ['error' => 'Admin passphrase is already configured. Please log in.']);
+            }
+            $pass = (string)($data['passphrase'] ?? '');
+            if (strlen($pass) < 8) {
+                send_json(400, ['error' => 'Passphrase must be at least 8 characters long.']);
+            }
+            $notifyEmail = trim((string)($data['notify_email'] ?? 'info@opengateoverseas.it'));
+            if (!is_valid_email($notifyEmail)) {
+                send_json(400, ['error' => 'Please enter a valid notification email address.']);
+            }
+            $cfg['password_hash'] = password_hash($pass, PASSWORD_DEFAULT);
+            $cfg['hmac_secret'] = bin2hex(random_bytes(32));
+            $cfg['notify_email'] = $notifyEmail;
+            $cfg['created_at'] = utc_now();
+            save_admin_config($cfg);
+            issue_admin_cookie($cfg);
+            send_json(201, [
+                'authenticated' => true,
+                'setup_required' => false,
+                'notify_email' => $cfg['notify_email'],
+            ]);
+        }
+
+        if ($path === '/admin/login') {
+            if (!check_and_record_login_attempt(false, false)) {
+                send_json(429, ['error' => 'Too many failed attempts. Please wait 15 minutes and try again.']);
+            }
+            $cfg = load_admin_config();
+            if (empty($cfg['password_hash'])) {
+                send_json(400, ['error' => 'Admin setup has not been completed yet.']);
+            }
+            $pass = (string)($data['passphrase'] ?? '');
+            if (!password_verify($pass, (string)$cfg['password_hash'])) {
+                check_and_record_login_attempt(true, false);
+                send_json(401, ['error' => 'Invalid passphrase.']);
+            }
+            check_and_record_login_attempt(false, true);
+            issue_admin_cookie($cfg);
+            send_json(200, ['authenticated' => true]);
+        }
+
+        if ($path === '/admin/logout') {
+            set_admin_cookie('', time() - 3600);
+            send_json(200, ['authenticated' => false]);
+        }
+
+        if ($path === '/admin/settings') {
+            $cfg = load_admin_config();
+            if (!is_admin_authenticated($cfg)) {
+                send_json(401, ['error' => 'Authentication required']);
+            }
+            $notifyEmail = trim((string)($data['notify_email'] ?? $cfg['notify_email']));
+            if (!is_valid_email($notifyEmail)) {
+                send_json(400, ['error' => 'Please enter a valid notification email address.']);
+            }
+            $cfg['notify_email'] = $notifyEmail;
+            $cfg['notify_enabled'] = (bool)($data['notify_enabled'] ?? true);
+            $cfg['smtp_enabled'] = (bool)($data['smtp_enabled'] ?? false);
+            $cfg['smtp_host'] = trim((string)($data['smtp_host'] ?? $cfg['smtp_host'])) ?: 'smtp.ionos.it';
+            $cfg['smtp_port'] = (int)($data['smtp_port'] ?? $cfg['smtp_port']) ?: 465;
+            $cfg['smtp_user'] = trim((string)($data['smtp_user'] ?? $cfg['smtp_user'])) ?: 'info@opengateoverseas.it';
+            $newSmtpPass = (string)($data['smtp_pass'] ?? '');
+            if ($newSmtpPass !== '') {
+                $cfg['smtp_pass'] = $newSmtpPass;
+            }
+            $newPass = (string)($data['new_passphrase'] ?? '');
+            if ($newPass !== '') {
+                if (strlen($newPass) < 8) {
+                    send_json(400, ['error' => 'New passphrase must be at least 8 characters.']);
+                }
+                $cfg['password_hash'] = password_hash($newPass, PASSWORD_DEFAULT);
+                $cfg['hmac_secret'] = bin2hex(random_bytes(32));
+                issue_admin_cookie($cfg);
+            }
+            save_admin_config($cfg);
+            send_json(200, [
+                'saved' => true,
+                'notify_email' => $cfg['notify_email'],
+                'notify_enabled' => $cfg['notify_enabled'],
+                'smtp_enabled' => $cfg['smtp_enabled'],
+                'has_smtp_pass' => !empty($cfg['smtp_pass']),
+            ]);
+        }
+
+        if ($path === '/admin/test-email') {
+            $cfg = load_admin_config();
+            if (!is_admin_authenticated($cfg)) {
+                send_json(401, ['error' => 'Authentication required']);
+            }
+            $res = dispatch_lead_notification(
+                '[OpenGate Test Alert] Email Notifications Active',
+                "This is a test notification from OPENGATE OVERSEAS (https://opengateoverseas.it/admin).\n\n"
+                . "Timestamp: " . utc_now() . "\n"
+                . "Recipient: {$cfg['notify_email']}\n",
+                $cfg['notify_email']
+            );
+            send_json(200, $res);
         }
 
         send_json(404, ['error' => 'Endpoint not found']);

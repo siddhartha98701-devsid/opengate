@@ -1,11 +1,17 @@
 """OpenGate Overseas Education Consultancy — Production HTTP & REST API Server."""
 
 from http import HTTPStatus
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
+import hashlib
+import hmac
 import json
 import mimetypes
 import os
 import re
+import secrets
+import time
 from urllib.parse import parse_qs, urlparse
 
 from db import (
@@ -40,7 +46,89 @@ PAGE_ROUTES = {
     "/book": "book.html",
     "/book-consultation": "book.html",
     "/book.html": "book.html",
+    "/admin": "admin.html",
+    "/admin.html": "admin.html",
 }
+
+SUBMISSIONS_DIR = os.path.join(PUBLIC_DIR, "data", "submissions")
+ADMIN_CFG_PATH = os.path.join(SUBMISSIONS_DIR, ".admin.json")
+
+
+def _load_admin_cfg() -> dict:
+    defaults = {
+        "password_hash": "",
+        "hmac_secret": "",
+        "notify_email": "info@opengateoverseas.it",
+        "notify_enabled": True,
+        "smtp_enabled": False,
+        "smtp_host": "smtp.ionos.it",
+        "smtp_port": 465,
+        "smtp_user": "info@opengateoverseas.it",
+        "smtp_pass": "",
+    }
+    if os.path.isfile(ADMIN_CFG_PATH):
+        try:
+            with open(ADMIN_CFG_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                defaults.update(loaded)
+        except Exception:
+            pass
+    return defaults
+
+
+def _save_admin_cfg(cfg: dict) -> None:
+    os.makedirs(SUBMISSIONS_DIR, exist_ok=True)
+    with open(ADMIN_CFG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+
+
+def _hash_passphrase(passphrase: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt.encode("utf-8"), 120000).hex()
+    return f"pbkdf2${salt}${dk}"
+
+
+def _verify_passphrase(passphrase: str, stored: str) -> bool:
+    if not stored.startswith("pbkdf2$"):
+        return False
+    parts = stored.split("$")
+    if len(parts) != 3:
+        return False
+    _, salt, expected = parts
+    dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt.encode("utf-8"), 120000).hex()
+    return hmac.compare_digest(expected, dk)
+
+
+def _sign_session(cfg: dict) -> str:
+    exp = int(time.time()) + 43200
+    payload = base64.b64encode(json.dumps({"exp": exp, "v": 1}).encode("utf-8")).decode("ascii")
+    sig = hmac.new(cfg["hmac_secret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _is_admin_authed(headers, cfg: dict) -> bool:
+    if not cfg.get("password_hash") or not cfg.get("hmac_secret"):
+        return False
+    cookie_hdr = headers.get("Cookie", "")
+    if not cookie_hdr:
+        return False
+    c = SimpleCookie()
+    c.load(cookie_hdr)
+    if "og_admin_session" not in c:
+        return False
+    raw = c["og_admin_session"].value
+    if "." not in raw:
+        return False
+    payload_b64, sig = raw.split(".", 1)
+    expected = hmac.new(cfg["hmac_secret"].encode("utf-8"), payload_b64.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return False
+    try:
+        dec = json.loads(base64.b64decode(payload_b64).decode("utf-8"))
+        return int(dec.get("exp", 0)) >= int(time.time())
+    except Exception:
+        return False
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -52,12 +140,14 @@ class OpenGateHandler(BaseHTTPRequestHandler):
         # Concise structured access log
         print(f"[OpenGate] {self.address_string()} - {format % args}")
 
-    def _send_json(self, status: int, payload: dict) -> None:
+    def _send_json(self, status: int, payload: dict, extra_headers: list = None) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in extra_headers or []:
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -342,6 +432,47 @@ class OpenGateHandler(BaseHTTPRequestHandler):
                 conn.close()
             return
 
+        if path == "/api/admin/session":
+            cfg = _load_admin_cfg()
+            setup_req = not bool(cfg.get("password_hash"))
+            authed = not setup_req and _is_admin_authed(self.headers, cfg)
+            if not authed:
+                self._send_json(HTTPStatus.OK, {"authenticated": False, "setup_required": setup_req})
+                return
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "authenticated": True,
+                    "setup_required": False,
+                    "notify_email": cfg["notify_email"],
+                    "notify_enabled": bool(cfg["notify_enabled"]),
+                    "smtp_enabled": bool(cfg["smtp_enabled"]),
+                    "smtp_host": cfg["smtp_host"],
+                    "smtp_port": int(cfg["smtp_port"]),
+                    "smtp_user": cfg["smtp_user"],
+                    "has_smtp_pass": bool(cfg["smtp_pass"]),
+                    "storage_mode": "sqlite",
+                },
+            )
+            return
+
+        if path == "/api/admin/leads":
+            cfg = _load_admin_cfg()
+            if not _is_admin_authed(self.headers, cfg):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Authentication required"})
+                return
+            conn = get_conn()
+            try:
+                out = {}
+                for tbl in ["consultations", "assessments", "applications", "contact_inquiries", "newsletter_subscribers"]:
+                    out[tbl] = [dict(r) for r in conn.execute(f"SELECT * FROM {tbl} ORDER BY id DESC LIMIT 500").fetchall()]
+                out["mail_log"] = []
+                out["storage_mode"] = "sqlite"
+                self._send_json(HTTPStatus.OK, out)
+            finally:
+                conn.close()
+            return
+
         # Static file fallback
         self._serve_file(path)
 
@@ -436,6 +567,93 @@ class OpenGateHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/newsletter":
             self._handle_post_newsletter(data)
+            return
+        if path == "/api/admin/setup":
+            cfg = _load_admin_cfg()
+            if cfg.get("password_hash"):
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Admin passphrase is already configured. Please log in."})
+                return
+            pw = str(data.get("passphrase", ""))
+            if len(pw) < 8:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Passphrase must be at least 8 characters long."})
+                return
+            notify_email = str(data.get("notify_email", "info@opengateoverseas.it")).strip()
+            if not EMAIL_RE.match(notify_email):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Please enter a valid notification email address."})
+                return
+            cfg["password_hash"] = _hash_passphrase(pw)
+            cfg["hmac_secret"] = secrets.token_hex(32)
+            cfg["notify_email"] = notify_email
+            _save_admin_cfg(cfg)
+            tok = _sign_session(cfg)
+            self._send_json(
+                HTTPStatus.CREATED,
+                {"authenticated": True, "setup_required": False, "notify_email": cfg["notify_email"]},
+                extra_headers=[("Set-Cookie", f"og_admin_session={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200")],
+            )
+            return
+        if path == "/api/admin/login":
+            cfg = _load_admin_cfg()
+            if not cfg.get("password_hash"):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Admin setup has not been completed yet."})
+                return
+            pw = str(data.get("passphrase", ""))
+            if not _verify_passphrase(pw, cfg["password_hash"]):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Invalid passphrase."})
+                return
+            tok = _sign_session(cfg)
+            self._send_json(
+                HTTPStatus.OK,
+                {"authenticated": True},
+                extra_headers=[("Set-Cookie", f"og_admin_session={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200")],
+            )
+            return
+        if path == "/api/admin/logout":
+            self._send_json(
+                HTTPStatus.OK,
+                {"authenticated": False},
+                extra_headers=[("Set-Cookie", "og_admin_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")],
+            )
+            return
+        if path == "/api/admin/settings":
+            cfg = _load_admin_cfg()
+            if not _is_admin_authed(self.headers, cfg):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Authentication required"})
+                return
+            notify_email = str(data.get("notify_email", cfg["notify_email"])).strip()
+            if not EMAIL_RE.match(notify_email):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Please enter a valid notification email address."})
+                return
+            cfg["notify_email"] = notify_email
+            cfg["notify_enabled"] = bool(data.get("notify_enabled", True))
+            cfg["smtp_enabled"] = bool(data.get("smtp_enabled", False))
+            cfg["smtp_host"] = str(data.get("smtp_host", cfg["smtp_host"])).strip() or "smtp.ionos.it"
+            cfg["smtp_port"] = int(data.get("smtp_port", cfg["smtp_port"]) or 465)
+            cfg["smtp_user"] = str(data.get("smtp_user", cfg["smtp_user"])).strip() or "info@opengateoverseas.it"
+            if data.get("smtp_pass"):
+                cfg["smtp_pass"] = str(data["smtp_pass"])
+            extra = []
+            if data.get("new_passphrase"):
+                if len(str(data["new_passphrase"])) < 8:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "New passphrase must be at least 8 characters."})
+                    return
+                cfg["password_hash"] = _hash_passphrase(str(data["new_passphrase"]))
+                cfg["hmac_secret"] = secrets.token_hex(32)
+                tok = _sign_session(cfg)
+                extra = [("Set-Cookie", f"og_admin_session={tok}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200")]
+            _save_admin_cfg(cfg)
+            self._send_json(
+                HTTPStatus.OK,
+                {"saved": True, "notify_email": cfg["notify_email"], "notify_enabled": cfg["notify_enabled"], "smtp_enabled": cfg["smtp_enabled"], "has_smtp_pass": bool(cfg["smtp_pass"])},
+                extra_headers=extra,
+            )
+            return
+        if path == "/api/admin/test-email":
+            cfg = _load_admin_cfg()
+            if not _is_admin_authed(self.headers, cfg):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Authentication required"})
+                return
+            self._send_json(HTTPStatus.OK, {"sent": False, "detail": "Local Python dev mode does not send mail; run Test Email live on IONOS."})
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Endpoint not found"})
